@@ -8,8 +8,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AEGIS // Campus IDS SOC Console (CTBF-CS-03)",
+  title: "AEGIS // IDS SOC Console",
   description: "Ultra-Lightweight, Deterministic Intrusion Detection System for Campus Networks",
+  icons: {
+    icon: [
+      { url: "/soc-icon.png", sizes: "256x256", type: "image/png" },
+      { url: "/soc-icon.svg", type: "image/svg+xml" },
+    ],
+  },
 };
 
 export default function RootLayout({

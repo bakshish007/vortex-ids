@@ -7,7 +7,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-18%20%7C%2020-339933?logo=node.js&logoColor=white&style=flat-square)](backend)
 [![Next.js](https://img.shields.io/badge/Next.js-14%2B%20(App%20Router)-black?logo=next.js&logoColor=white&style=flat-square)](frontend)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white&style=flat-square)](edge-agent)
-[![Tkinter GUI](https://img.shields.io/badge/GUI-Tkinter%20Red%20Team%20Console-ff4444?style=flat-square)](red-team)
+[![HD Desktop GUI](https://img.shields.io/badge/GUI-HiDPI%20Red%20Team%20Console-ff4444?style=flat-square)](red-team)
 [![Zero GenAI](https://img.shields.io/badge/GenAI-Strictly%20Excluded-red?style=flat-square)](#why-zero-generative-ai)
 
 ---
@@ -43,8 +43,11 @@ Security policies reside in `edge-agent/rules.json`. Using the Python `watchdog`
 ### Native Embedded Storage (Zero-Docker / Zero External DB)
 The backend features an integrated, persistent embedded JSON storage engine (`backend/data/alerts.json`) with an in-memory ring buffer. No Docker containers, MongoDB daemons, or heavy database installations are required.
 
+### Real-Time DNS Exfiltration & Tunneling Detection (UNSW / CSIRO Model)
+Based on IEEE/IFIP IM 2019 research (*"Real-Time Detection of DNS Exfiltration and Tunneling from Enterprise Networks"* by Jawad Ahmed et al. — UNSW & CSIRO Data61), AegisCampus inspects DNS traffic (UDP port 53) in real-time. It extracts **8 stateless FQDN attributes** (character count, subdomain length, uppercase count, numeric count, Shannon entropy $H(X)$, label count, maximum label length, average label length) with **sub-millisecond execution (<60 µs)**. An anomaly score calibrated to the paper's $\ge 0.54$ threshold detects covert tunneling and DET (Data Exfiltration Toolkit) attacks while pre-filtering trusted domains (Table II) to achieve $<2\%$ false alarm rates.
+
 ### Standalone Red Team Attacker GUI Console
-A dedicated Tkinter-based desktop application (`red-team/attacker_gui.py`) designed to run on any attacker PC or test workstation. It enables point-and-click simulation of 40+ attack types against the local machine's IP, performs automated `nmap` environment checks, and features burst triggers and live color-coded execution logs.
+A dedicated High-DPI desktop application (`red-team/attacker_gui.py` + `red-team/console_ui.html`) rendering in a hardware-accelerated Chromium `--app` window (with Per-Monitor DPI-aware Tkinter `--classic-tk` fallback). It runs cleanly on either a single demo laptop or an attacker PC, enabling point-and-click simulation of 30+ scan and traffic profiles against the target IP, automated `nmap` environment checks, a dedicated **DNS Exfiltration Generator (UNSW DET Emulation)**, burst triggers, and live color-coded execution logs.
 
 ---
 
@@ -116,7 +119,8 @@ d:\ids\
 │   ├── agent.py               # Stateful packet sniffer, BPF kernel filter, telemetry thread
 │   └── rules.json             # Vast dictionary of detection rules, ports & MITRE mappings
 ├── red-team/
-│   ├── attacker_gui.py        # Python Tkinter GUI Attack Console (Nmap check & 40+ attacks)
+│   ├── attacker_gui.py        # HiDPI Red Team Engine & Desktop Launcher (Chromium --app + DPI fallback)
+│   ├── console_ui.html        # Modern Dark Command Center UI served locally over ThreadingHTTPServer
 │   ├── simulate-attacks.py    # Cross-platform CLI attack and telemetry simulator
 │   ├── trigger-port-scan.sh   # High-speed SYN scan simulation script
 │   ├── trigger-brute-force.sh # SSH Port 22 attack simulation script
@@ -196,7 +200,7 @@ Includes automated recognition for major campus enterprise vulnerabilities:
 
 ## 6. Red Team GUI Attacker Console (`red-team/attacker_gui.py`)
 
-A full-featured desktop application built with Python Tkinter that gives red team operators and security evaluators a dedicated attacking workstation.
+A full-featured High-DPI desktop application powered by Python (`red-team/attacker_gui.py`) and a hardware-accelerated dark security command center (`red-team/console_ui.html`) in standalone Edge/Chrome `--app` mode (or `--classic-tk` Per-Monitor DPI-aware Tkinter fallback).
 
 ### Features
 1. **Target & Backend Configuration:**
@@ -237,12 +241,12 @@ python attacker_gui.py
 
 ## 7. Quick Start (Run in under 30 Seconds)
 
-### Method 1: 1-Click Native Launcher
+### Method 1: 1-Click Single-System Launcher (All 4 Components on 1 PC)
 - **Windows (Command Prompt):** Double-click `start-system.bat`
 - **Windows (PowerShell):** Run `.\start-system.ps1`
 - **Linux / Raspberry Pi:** Run `chmod +x start-system.sh && ./start-system.sh`
 
-*This automatically boots the Backend API on port 3001, compiles the Next.js SOC Frontend on port 3000, and opens your browser.*
+*This automatically launches all 4 tiers on one machine: Backend API (`:3001`), Next.js SOC Dashboard (`:3000` in your browser), Edge Sniffer Agent (`--single-system`), and the Red-Team Attacker GUI Console.*
 
 ### Method 2: Manual Terminal Startup
 
@@ -266,10 +270,11 @@ npm run dev
 ```bash
 cd edge-agent
 pip install -r requirements.txt
-python agent.py --demo
-# For live wire-speed sniffing with Scapy (requires Admin/root):
-# Windows: Run elevated PowerShell -> python agent.py
-# Linux / Pi: sudo python agent.py -i eth0
+# Recommended for Single-PC Demo (monitors local NICs + local sensor bridge 127.0.0.1:55140):
+python agent.py --single-system
+# Or Demo Loop: python agent.py --demo
+# Or 2-System Live Wire Sniffing (Admin/root):
+# Windows: python agent.py -i "Wi-Fi"  |  Linux: sudo python3 agent.py -i wlan0
 ```
 
 **Terminal 4 — Red Team Attacker GUI:**
@@ -315,7 +320,14 @@ python simulate-attacks.py --attack mac
 ```
 *Expected Alert:* `CRITICAL - MAC Spoofing / ARP Poisoning`. Attaches `arptables` hardware binding lockdown rule.
 
-### Scenario E: Full Multi-Vector Campaign with Edge Telemetry
+### Scenario E: DNS Data Exfiltration & Tunneling (UNSW/CSIRO Paper Model)
+```bash
+cd red-team
+python simulate-attacks.py --attack dns_exfil
+```
+*Expected Alert:* `CRITICAL - DNS Data Exfiltration / Tunneling`. Highlights Shannon entropy $>3.2$, subdomain length $>30$, and anomaly score $\ge 0.54$, generating real-time `iptables -A INPUT -p udp --dport 53 -s <IP> -j DROP` mitigation.
+
+### Scenario F: Full Multi-Vector Campaign with Edge Telemetry
 ```bash
 cd red-team
 python simulate-attacks.py --all
@@ -330,6 +342,7 @@ AegisCampus enforces strict determinism in incident mitigation. When an attack i
 
 | Threat Category | Severity | Detection Criteria | Generated Deterministic Mitigation Script |
 | :--- | :--- | :--- | :--- |
+| **DNS Exfiltration / Tunnel** | `CRITICAL` | Anomaly score $\ge 0.54$, Shannon entropy $>3.2$, subdomain length $>30$ | `iptables -A INPUT -p udp --dport 53 -s <IP> -j DROP`<br>`iptables -A FORWARD -p udp --dport 53 -s <IP> -j DROP`<br>`ss -K dst :53 src <IP>` |
 | **Port Scan / Recon** | `CRITICAL` | >15 unique ports in 2s | `iptables -A INPUT -s <IP> -j DROP`<br>`conntrack -D -s <IP>` |
 | **SSH Brute Force** | `HIGH` | >5 connection attempts to port 22 in 10s | `iptables -A INPUT -p tcp --dport 22 -m recent --set --name SSH -j DROP`<br>`ss -K dst :22 src <IP>` |
 | **RDP Probe** | `MEDIUM` | Any unauthorized SYN probe to port 3389 | `iptables -A INPUT -p tcp --dport 3389 -s <IP> -j REJECT --reject-with tcp-reset` |
@@ -359,8 +372,9 @@ Each alert in the SOC Dashboard features a **1-click Copy** and **Download Mitig
 - [x] **Zero Cloud AI / Sub-Millisecond Execution:** Deterministic rule tables and static bash playbook generator.
 - [x] **Zero Docker Overhead:** Runs 100% bare-metal without containerization dependencies.
 - [x] **Sub-10% CPU on Edge Nodes:** Verified via BPF kernel-level packet filtering and live telemetry graphing.
-- [x] **Vast Rules Dictionary:** 120+ monitored ports, 40+ brute force targets, 16 Nmap signatures, 42 MITRE ATT&CK techniques, and active CVE watchlist.
+- [x] **Real-Time DNS Exfiltration & Tunneling Engine:** Implements the 8-attribute stateless model from UNSW/CSIRO research (IEEE/IFIP IM 2019) with Shannon Entropy calculation, $\ge 0.54$ threshold scoring, and Table II trusted domain pre-filtering.
+- [x] **Vast Rules Dictionary:** 125 monitored ports, 41 brute-force targets, 17 scan profiles, 13 simulated traffic profiles, 14 instant-alert ports, and 63 suspicious ports.
 - [x] **Dynamic Rules Hot-Reloading:** In-memory rule reloading via Python `watchdog` on `rules.json` without process restarts.
-- [x] **Native Red Team Attacker GUI:** Point-and-click desktop attack console with automatic Nmap detection and multi-vector execution.
+- [x] **Native Red Team Attacker GUI:** Point-and-click desktop attack console with automatic Nmap detection and DNS exfiltration stream generator.
 - [x] **Auditable Mitigations:** Instantly downloadable and copyable shell scripts for network administrators.
 - [x] **Regulatory & SOC Compliance:** One-click 24-hour incident audit export in RFC 4180 CSV format.

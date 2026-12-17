@@ -59,6 +59,21 @@ ATTACK_PAYLOADS = {
             "anomaly": "Layer-2 binding mismatch detected in stateful ARP cache",
         },
     },
+    "dns_exfil": {
+        "sourceIp": "192.168.10.114",
+        "targetPort": 53,
+        "attackType": "DNS Data Exfiltration / Tunneling",
+        "details": {
+            "domain": "YWJjZGVmMTIzNDU2Nzg5MDEyMzQ1Njc4OTA.creditcard-chunk01.exfil.darktunnel.io",
+            "anomalyScore": 0.72,
+            "threshold": 0.54,
+            "entropy": 4.85,
+            "subdomainLen": 64,
+            "methodology": "Stateless 8-Attribute Anomaly Model (UNSW/CSIRO IM 2019)",
+            "mitre": "T1048.003",
+            "payloadType": "1000 MasterCard Records (DET Tool AES-256)",
+        },
+    },
 }
 
 
@@ -110,7 +125,7 @@ def stream_telemetry(backend_url: str, duration_sec: int = 15):
 def main():
     parser = argparse.ArgumentParser(description="AegisCampus IDS Attack & Telemetry Simulator")
     parser.add_argument("--backend", default=DEFAULT_BACKEND, help="Backend URL (default: http://localhost:3001)")
-    parser.add_argument("--attack", choices=["scan", "ssh", "rdp", "mac"], help="Trigger a specific attack")
+    parser.add_argument("--attack", choices=["scan", "ssh", "rdp", "mac", "dns_exfil"], help="Trigger a specific attack")
     parser.add_argument("--all", action="store_true", help="Sequentially trigger all attack scenarios with telemetry")
     parser.add_argument("--telemetry", action="store_true", help="Stream edge agent telemetry")
     args = parser.parse_args()
@@ -123,8 +138,8 @@ def main():
     if args.attack:
         send_alert(args.backend, args.attack)
     elif args.all or len(sys.argv) == 1:
-        print("[*] Running full attack suite...")
-        for key in ["scan", "ssh", "rdp", "mac"]:
+        print("[*] Running full attack suite (including DNS Exfiltration / UNSW-CSIRO model)...")
+        for key in ["scan", "ssh", "rdp", "mac", "dns_exfil"]:
             send_alert(args.backend, key)
             time.sleep(1)
         stream_telemetry(args.backend, duration_sec=12)

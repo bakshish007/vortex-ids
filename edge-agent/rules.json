@@ -19,6 +19,35 @@
   "dns_flood_threshold": 20,
   "dns_flood_window_seconds": 5.0,
 
+  "dns_exfiltration_anomaly_threshold": 0.54,
+  "dns_exfiltration_entropy_threshold": 3.2,
+  "dns_exfiltration_subdomain_len_threshold": 30,
+  "dns_exfiltration_max_label_len_threshold": 28,
+
+  "trusted_dns_whitelist": [
+    "akadns.net",
+    "googleapis.com",
+    "gstatic.com",
+    "in-addr.arpa",
+    "ip6.arpa",
+    "mcafee.com",
+    "onmicrosoft.com",
+    "senderbase.org",
+    "sophosxl.net",
+    "spamhaus.org",
+    "spotify.com",
+    "google.com",
+    "apple.com",
+    "microsoft.com",
+    "windowsupdate.com",
+    "amazonaws.com",
+    "cloudflare.com",
+    "akamaiedge.net",
+    "azure.com",
+    "office.com",
+    "github.com"
+  ],
+
   "syn_flood_threshold": 50,
   "syn_flood_window_seconds": 2.0,
 
@@ -74,6 +103,19 @@
   },
 
   "scan_profiles": {
+    "DNS_EXFILTRATION_TUNNELING": {
+      "id": "SCAN-00",
+      "name": "DNS Exfiltration & Tunneling Probe (UNSW/CSIRO Paper)",
+      "category": "Data Exfiltration & C2",
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1048.003",
+      "nmap_args": ["-sU", "-p", "53", "--script", "dns-brute"],
+      "protocol": "UDP/53",
+      "description": "High-entropy covert communication tunneling data in subdomains (UNSW/CSIRO 8-attribute stateless model).",
+      "pattern": "Subdomain payload length 30-205 chars, Shannon entropy >= 3.2, anomalous FQDN structure",
+      "default_ports": [53],
+      "detection_rule": "dns_anomaly_score >= 0.54 and primary_domain not in trusted_whitelist"
+    },
     "SYN_STEALTH": {
       "id": "SCAN-01",
       "name": "TCP SYN Stealth Scan",
@@ -276,6 +318,113 @@
     }
   },
 
+  "simulated_traffic_profiles": {
+    "SSH_BRUTE_FORCE": {
+      "name": "SSH Credential Spray / Brute Force",
+      "category": "Brute Force",
+      "target_port": 22,
+      "severity": "HIGH",
+      "mitre_attack_id": "T1110.001",
+      "description": "Repeated authentication connection attempts to Port 22 within a short window."
+    },
+    "RDP_DESKTOP_PROBE": {
+      "name": "RDP Unauthorized Desktop Probe",
+      "category": "Brute Force",
+      "target_port": 3389,
+      "severity": "HIGH",
+      "mitre_attack_id": "T1110.001",
+      "description": "External unauthenticated desktop endpoint sweep and connection probe."
+    },
+    "FTP_BRUTE_FORCE": {
+      "name": "FTP Credential Brute Force",
+      "category": "Brute Force",
+      "target_port": 21,
+      "severity": "MEDIUM",
+      "mitre_attack_id": "T1110.001",
+      "description": "Rapid USER and PASS command dictionary probe."
+    },
+    "MYSQL_BRUTE_FORCE": {
+      "name": "MySQL Authentication Probe",
+      "category": "Brute Force",
+      "target_port": 3306,
+      "severity": "HIGH",
+      "mitre_attack_id": "T1110.001",
+      "description": "High frequency connection attempts targeting database root/admin credentials."
+    },
+    "REDIS_UNAUTH_PROBE": {
+      "name": "Redis Unauthorized Command Access",
+      "category": "Exploitation Probe",
+      "target_port": 6379,
+      "severity": "HIGH",
+      "mitre_attack_id": "T1190",
+      "description": "Unauthenticated access attempting CONFIG SET or rogue replication commands."
+    },
+    "SYN_FLOOD": {
+      "name": "TCP SYN Flood (DoS)",
+      "category": "Denial of Service",
+      "target_port": 80,
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1498.001",
+      "description": "Saturates TCP half-open connection queues with high-volume SYN frames."
+    },
+    "UDP_FLOOD": {
+      "name": "UDP Packet Flood (DoS)",
+      "category": "Denial of Service",
+      "target_port": 53,
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1498.001",
+      "description": "Floods target port with raw high-volume UDP datagrams."
+    },
+    "ICMP_ECHO_FLOOD": {
+      "name": "ICMP Ping Flood (DoS)",
+      "category": "Denial of Service",
+      "target_port": 0,
+      "severity": "HIGH",
+      "mitre_attack_id": "T1498",
+      "description": "Oversized ICMP echo request flood attempting network link saturation."
+    },
+    "HTTP_GET_FLOOD": {
+      "name": "Layer-7 HTTP Flood",
+      "category": "Denial of Service",
+      "target_port": 80,
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1498.002",
+      "description": "High-frequency HTTP requests exhausting application thread pools."
+    },
+    "SLOWLORIS_ATTACK": {
+      "name": "Slowloris Connection Exhaustion",
+      "category": "Denial of Service",
+      "target_port": 80,
+      "severity": "HIGH",
+      "mitre_attack_id": "T1498",
+      "description": "Keeps hundreds of HTTP connections open with slow incomplete headers."
+    },
+    "MAC_SPOOF_ARP_POISON": {
+      "name": "MAC Spoofing / ARP Cache Poisoning",
+      "category": "Network Manipulation",
+      "target_port": 0,
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1557.002",
+      "description": "Layer-2 hardware address anomaly: IP bound to conflicting MAC address."
+    },
+    "REVERSE_SHELL_PROBE": {
+      "name": "Reverse Shell Listener Probe",
+      "category": "Exploitation Probe",
+      "target_port": 4444,
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1059.004",
+      "description": "Inbound connection to known Metasploit/Netcat reverse shell ports (4444, 5555, 9001)."
+    },
+    "LOG4SHELL_EXPLOIT": {
+      "name": "Log4Shell JNDI Probe (CVE-2021-44228)",
+      "category": "Exploitation Probe",
+      "target_port": 8080,
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1190",
+      "description": "Injects '${jndi:ldap://...}' strings into HTTP headers or parameters."
+    }
+  },
+
   "monitored_ports": [
     20, 21, 22, 23, 25, 53, 67, 68, 69, 79, 80, 88, 110, 111,
     119, 123, 135, 137, 138, 139, 143, 161, 162, 177, 179, 194,
@@ -364,7 +513,6 @@
   ],
 
   "whitelist_ips": [
-    "127.0.0.1",
     "192.168.1.1",
     "10.0.0.1",
     "127.0.0.254"

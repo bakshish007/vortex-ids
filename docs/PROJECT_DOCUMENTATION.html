@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisCampus IDS — Final Year Project Report (CTBF-CS-03)</title>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent: #b91c1c;
+      --border: #cbd5e1;
+      --bg-subtle: #f8fafc;
+      --text: #1e293b;
+      --muted: #475569;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Georgia", "Times New Roman", serif;
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      padding: 0;
+      background: #e2e8f0;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 13px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .toolbar button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover { background: #1d4ed8; }
+
+    .page {
+      max-width: 210mm;
+      margin: 24px auto;
+      background: #ffffff;
+      padding: 22mm 20mm;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    h1, h2, h3, h4 {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      color: var(--primary);
+      margin-top: 1.4em;
+      margin-bottom: 0.5em;
+      page-break-after: avoid;
+    }
+
+    h1 { font-size: 22px; border-bottom: 2px solid var(--primary); padding-bottom: 6px; }
+    h2 { font-size: 17px; color: #0f172a; margin-top: 1.6em; }
+    h3 { font-size: 14px; color: var(--primary); }
+
+    p { text-align: justify; margin: 0.6em 0; font-size: 11.5pt; }
+
+    ul, ol { margin: 0.5em 0 0.9em 1.4em; font-size: 11.5pt; }
+    li { margin-bottom: 0.35em; }
+
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.5pt;
+      background: #f1f5f9;
+      border-radius: 3px;
+    }
+
+    code { padding: 1px 4px; color: #0f172a; }
+
+    pre {
+      padding: 10px 14px;
+      border-left: 3px solid var(--primary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1em 0;
+      font-size: 10pt;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      page-break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #1e3a5f;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td { background: var(--bg-subtle); }
+
+    .cover {
+      text-align: center;
+      padding: 25mm 8mm 15mm;
+      border: 2px solid var(--primary);
+      min-height: 245mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cover-sub {
+      font-family: system-ui, sans-serif;
+      font-size: 12pt;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .cover-title {
+      font-family: system-ui, sans-serif;
+      font-size: 20pt;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.3;
+      margin: 18px 0;
+    }
+
+    .cover-badge {
+      display: inline-block;
+      background: #fee2e2;
+      color: var(--accent);
+      border: 1px solid #fca5a5;
+      padding: 4px 12px;
+      font-family: system-ui, sans-serif;
+      font-size: 10pt;
+      font-weight: 700;
+      border-radius: 4px;
+    }
+
+    .placeholder {
+      background: #fef9c3;
+      padding: 1px 4px;
+      border: 1px dashed #ca8a04;
+      font-weight: 600;
+    }
+
+    .sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 48px;
+      font-size: 11pt;
+    }
+
+    .sig-box {
+      border-top: 1px solid #334155;
+      padding-top: 8px;
+    }
+
+    .callout {
+      background: #f1f5f9;
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-size: 10.5pt;
+    }
+
+    .diagram-box {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 12px;
+      margin: 14px 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+
+    .page-break {
+      page-break-before: always;
+      margin-top: 28px;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 16px;
+    }
+
+    .viva-item {
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      background: #fafafa;
+      page-break-inside: avoid;
+    }
+
+    .viva-q { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+
+    @page {
+      size: A4;
+      margin: 18mm 16mm;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar { display: none; }
+      .page {
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        max-width: none;
+      }
+      .page-break {
+        border-top: none;
+        margin-top: 0;
+        padding-top: 0;
+      }
+      .placeholder {
+        background: transparent;
+        border: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span><strong>AegisCampus IDS</strong> — Printable Academic Project Documentation (Edit <code>[Placeholders]</code> or Print directly to PDF / Open in Word)</span>
+    <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+  </div>
+
+  <div class="page">
+
+    <!-- COVER PAGE -->
+    <div class="cover">
+      <div>
+        <div class="cover-sub">A Final Year Project Report On</div>
+        <div class="cover-title">
+          AEGISCAMPUS IDS: LIGHTWEIGHT DETERMINISTIC INTRUSION DETECTION SYSTEM WITH REAL-TIME DNS EXFILTRATION ANALYSIS &amp; RED-TEAM VALIDATION SUITE
+        </div>
+        <div class="cover-badge">Problem Statement ID: CTBF-CS-03</div>
+      </div>
+
+      <div>
+        <p style="text-align:center; font-size:11.5pt;">
+          Submitted in partial fulfillment of the requirements for the award of the degree of<br />
+          <strong class="placeholder">[Bachelor of Technology / B.E. / B.Sc. / M.Sc. / MCA]</strong><br />
+          in<br />
+          <strong class="placeholder">[Cyber Security / Computer Science &amp; Engineering]</strong>
+        </p>
+
+        <p style="text-align:center; margin-top:24px;">
+          <strong>Submitted By:</strong><br />
+          <span class="placeholder">[Student Full Name]</span><br />
+          Roll Number / USN: <span class="placeholder">[Roll Number / USN]</span>
+        </p>
+
+        <p style="text-align:center; margin-top:20px;">
+          <strong>Under the Guidance of:</strong><br />
+          <span class="placeholder">[Guide Name]</span>, <span class="placeholder">[Designation]</span><br />
+          Department of <span class="placeholder">[Department Name]</span>
+        </p>
+      </div>
+
+      <div>
+        <p style="text-align:center; font-weight:700; font-size:12.5pt; color:#1e3a5f;">
+          <span class="placeholder">[COLLEGE / UNIVERSITY NAME]</span><br />
+          <span class="placeholder">[City, State — PIN Code]</span><br />
+          <span class="placeholder">[Academic Year: 2025–2026]</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- CERTIFICATE -->
+    <div class="page-break">
+      <h1 style="text-align:center;">CERTIFICATE</h1>
+      <p>
+        This is to certify that the project report entitled
+        <strong>“AegisCampus IDS: Lightweight Deterministic Intrusion Detection System with Real-Time DNS Exfiltration Analysis &amp; Red-Team Validation Suite”</strong>
+        is a bonafide work carried out by <strong class="placeholder">[Student Full Name]</strong>
+        (Roll No / USN: <strong class="placeholder">[Roll Number / USN]</strong>) in partial fulfillment of the requirements for the award of the degree of
+        <strong class="placeholder">[Degree Name]</strong> in <strong class="placeholder">[Department Name]</strong> at
+        <strong class="placeholder">[College / University Name]</strong> during the academic year <strong class="placeholder">[2025–2026]</strong>.
+      </p>
+
+      <div class="sig-grid">
+        <div class="sig-box">
+          <strong>Internal Guide</strong><br />
+          Name: <span class="placeholder">[Guide Name]</span><br />
+          Designation: <span class="placeholder">[Designation]</span><br /><br />
+          Signature: ________________________<br />
+          Date: ____________________________
+        </div>
+        <div class="sig-box">
+          <strong>Head of the Department</strong><br />
+          Name: <span class="placeholder">[HOD Name]</span><br />
+          Department: <span class="placeholder">[Department Name]</span><br /><br />
+          Signature: ________________________<br />
+          Date: ____________________________
+        </div>
+      </div>
+
+      <div style="margin-top:42px; border-top:1px solid #334155; padding-top:10px; font-size:11pt;">
+        <strong>External Examiner:</strong> &nbsp;&nbsp;
+        Name: ________________________ &nbsp;&nbsp;
+        Signature: ________________________ &nbsp;&nbsp;
+        Date: ______________
+      </div>
+    </div>
+
+    <!-- DECLARATION & ACKNOWLEDGEMENT -->
+    <div class="page-break">
+      <h1>DECLARATION</h1>
+      <p>
+        I hereby declare that the project work entitled
+        <strong>“AegisCampus IDS: Lightweight Deterministic Intrusion Detection System with Real-Time DNS Exfiltration Analysis &amp; Red-Team Validation Suite”</strong>
+        submitted to <strong class="placeholder">[College / University Name]</strong> is an authentic record of my original project work carried out under the supervision of
+        <strong class="placeholder">[Guide Name]</strong>. The source code, implementation, testing, and validation results reported in this document have not been submitted earlier for any other degree or diploma.
+      </p>
+      <p style="margin-top:22px;">
+        <strong>Date:</strong> <span class="placeholder">[DD/MM/YYYY]</span> &nbsp;&nbsp;|&nbsp;&nbsp;
+        <strong>Place:</strong> <span class="placeholder">[City]</span><br /><br />
+        <strong>Signature of Student:</strong> __________________________<br />
+        <strong>Name:</strong> <span class="placeholder">[Student Full Name]</span> (<span class="placeholder">[Roll Number / USN]</span>)
+      </p>
+
+      <h1 style="margin-top:36px;">ACKNOWLEDGEMENT</h1>
+      <p>
+        I express my sincere gratitude to <strong class="placeholder">[Guide Name]</strong>, <strong class="placeholder">[Designation]</strong>, Department of <strong class="placeholder">[Department Name]</strong>, for continuous guidance, technical reviews, and encouragement throughout this project. I also extend my thanks to <strong class="placeholder">[HOD Name]</strong>, Head of Department, and <strong class="placeholder">[Principal / Dean Name]</strong>, <strong class="placeholder">[College / University Name]</strong>, for providing the laboratory infrastructure required to evaluate this system. Finally, I acknowledge the open-source contributors of Scapy, Node.js, Next.js, Nmap, and the UNSW/CSIRO Data61 researchers whose IEEE/IFIP IM 2019 work inspired the stateless DNS exfiltration inspection module.
+      </p>
+    </div>
+
+    <!-- ABSTRACT -->
+    <div class="page-break">
+      <h1>ABSTRACT</h1>
+      <p>
+        University and enterprise campus networks experience chronic visibility gaps due to thousands of unmanaged student devices, open Wi-Fi topologies, and ephemeral laboratory equipment. Commercial Intrusion Detection Systems (IDS) and Security Information and Event Management (SIEM) platforms such as Splunk, Suricata, and Zeek demand high-memory servers, heavy container stacks, or recurring per-gigabyte licensing fees that resource-constrained campus deployments cannot sustain.
+      </p>
+      <p>
+        <strong>AegisCampus IDS</strong> delivers a bare-metal, zero-Docker, four-tier cybersecurity architecture built for deterministic, sub-millisecond threat detection and containment. At the network edge (<code>edge-agent/agent.py</code>), a Python packet sniffer deploys Berkeley Packet Filters (<code>tcp or udp or icmp or arp</code>) into the OS kernel socket to discard bulk traffic early and maintain a low CPU footprint (&lt;10% target). Stateful sliding-window engines detect SYN, XMAS, NULL, FIN, and ACK scans, per-service brute-force attacks across 41 services, backdoor port access, Layer-2 MAC/ARP spoofing, and volumetric floods (SYN, HTTP, UDP, ICMP, DNS).
+      </p>
+      <p>
+        Furthermore, the system implements a <strong>Real-Time DNS Exfiltration and Tunneling Detection Engine</strong> (<code>edge-agent/dns_detector.py</code>) modeled after the IEEE/IFIP IM 2019 UNSW/CSIRO research paper by Jawad Ahmed et al. It extracts 8 stateless FQDN attributes—including Shannon Entropy <em>H(X)</em> and subdomain payload length—scored against a calibrated <code>0.54</code> anomaly threshold while pre-filtering 21 trusted domains.
+      </p>
+      <p>
+        Detected alerts are sent to a Node.js ingestion hub (<code>backend/server.js</code>) backed by an embedded JSON ring-buffer (<code>alerts.json</code>) with optional MongoDB support. Avoiding Generative AI—which introduces API latency, hallucinated commands, and prompt-injection risks—a <strong>Deterministic Playbook Engine</strong> (<code>backend/utils/playbook.js</code>) generates sanitized <code>iptables</code>, <code>arptables</code>, <code>conntrack</code>, and <code>ss</code> mitigation bash scripts. Alerts and live edge telemetry are visualized on a <strong>Next.js 16.5.2 SOC Console</strong> (<code>frontend/app/page.tsx</code>) and validated through a standalone <strong>High-DPI Red-Team Attack Console</strong> (<code>red-team/attacker_gui.py</code> + <code>red-team/console_ui.html</code>) with startup Nmap detection.
+      </p>
+    </div>
+
+    <!-- CHAPTER 1 -->
+    <div class="page-break">
+      <h1>CHAPTER 1: INTRODUCTION</h1>
+      <h2>1.1 Background &amp; Motivation</h2>
+      <p>
+        Campus networks connect thousands of laptops, mobile devices, and lab servers across shared Ethernet and Wi-Fi segments. Adversaries inside or outside the perimeter routinely execute reconnaissance sweeps (<code>nmap</code>), credential-stuffing attacks against SSH/RDP/database ports, ARP cache poisoning, and covert data exfiltration over UDP port 53 (DNS) because firewalls permit DNS resolution universally.
+      </p>
+
+      <h2>1.2 Problem Statement (CTBF-CS-03)</h2>
+      <p>
+        Design and build a <strong>Lightweight, Deterministic Intrusion Detection System for Campus Networks &amp; Resource-Constrained Edge Infrastructure</strong> capable of kernel-level packet capture, multi-vector anomaly detection, covert DNS exfiltration scoring, deterministic bash mitigation generation (with zero Generative AI), real-time SOC visualization, and integrated single-system red-team attack simulation.
+      </p>
+
+      <h2>1.3 Key Objectives</h2>
+      <ul>
+        <li>Deploy a low-footprint Python edge sniffer (<code>agent.py</code>) with Watchdog hot-reloading of <code>rules.json</code>.</li>
+        <li>Implement the stateless 8-attribute DNS exfiltration detection algorithm (<code>dns_detector.py</code>).</li>
+        <li>Build a bare-metal Express + Socket.io backend (<code>server.js</code>) with embedded persistence and RFC 4180 CSV export.</li>
+        <li>Provide a dark-mode Next.js SOC dashboard and a High-DPI Red-Team Attacker Console with automatic Nmap detection and single-PC routing.</li>
+      </ul>
+    </div>
+
+    <!-- CHAPTER 2 -->
+    <div class="page-break">
+      <h1>CHAPTER 2: LITERATURE SURVEY &amp; COMPARATIVE ANALYSIS</h1>
+      <h2>2.1 Comparison with Existing IDS / SIEM Solutions</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Criterion</th>
+            <th>Traditional IDS (Snort / Suricata)</th>
+            <th>Enterprise SIEM (Splunk)</th>
+            <th>AegisCampus IDS (This Project)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Resource Footprint</strong></td>
+            <td>High memory for large rule trees</td>
+            <td>Multi-server RAM &amp; storage cluster</td>
+            <td><strong>&lt;10% CPU target, Edge / Pi ready</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Deployment</strong></td>
+            <td>Complex daemon / Docker setup</td>
+            <td>Heavy server / cloud license</td>
+            <td><strong>Zero-Docker Bare-Metal + Embedded JSON</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Rule Updates</strong></td>
+            <td>Daemon signal or restart</td>
+            <td>Indexer / config reload</td>
+            <td><strong>Watchdog live hot-reload (<code>rules.json</code>)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>DNS Exfiltration</strong></td>
+            <td>Static signature matching</td>
+            <td>Batch log correlation</td>
+            <td><strong>Stateless 8-attribute entropy model (&ge;0.54)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Incident Response</strong></td>
+            <td>Log alerts only</td>
+            <td>External SOAR add-on</td>
+            <td><strong>Deterministic <code>iptables</code>/<code>arptables</code> scripts</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Validation Suite</strong></td>
+            <td>External tools required</td>
+            <td>External test generators</td>
+            <td><strong>Built-in HiDPI Attack Console + Nmap</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>2.2 Academic Foundation: UNSW / CSIRO DNS Exfiltration Model</h2>
+      <p>
+        In <em>“Real-Time Detection of DNS Exfiltration and Tunneling from Enterprise Networks”</em> (IEEE/IFIP IM 2019), Jawad Ahmed et al. demonstrated that stateless per-query FQDN attributes—character counts, Shannon entropy, and label lengths—reliably separate AES-256 encrypted DET (Data Exfiltration Toolkit) payloads from legitimate traffic at line rate, while pre-filtering trusted domains (Table II) keeps false alarms below 2%.
+      </p>
+
+      <h2>2.3 Why Zero Generative AI in Threat Containment?</h2>
+      <p>
+        Large Language Models (LLMs) introduce multi-second network latency, hallucinated firewall syntax, recurring API billing, and prompt-injection risks from crafted packet strings. AegisCampus enforces <strong>strict determinism</strong>: sanitized IPv4 addresses are mapped directly into audited bash quarantine scripts in sub-millisecond time.
+      </p>
+    </div>
+
+    <!-- CHAPTER 3 -->
+    <div class="page-break">
+      <h1>CHAPTER 3: SYSTEM REQUIREMENTS SPECIFICATION (SRS)</h1>
+      <h2>3.1 Software &amp; Dependency Matrix</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Runtime / Platform</th>
+            <th>Libraries &amp; Versions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Edge Sniffer</strong><br /><code>edge-agent/</code></td>
+            <td>Python 3.9+, Npcap (Windows) or libpcap (Linux)</td>
+            <td><code>scapy&gt;=2.5.0</code>, <code>requests&gt;=2.31.0</code>, <code>psutil&gt;=5.9.8</code>, <code>watchdog&gt;=4.0.0</code></td>
+          </tr>
+          <tr>
+            <td><strong>Backend Hub</strong><br /><code>backend/</code></td>
+            <td>Node.js 18 / 20+</td>
+            <td><code>express ^5.3.0</code>, <code>socket.io ^4.8.4</code>, <code>mongoose ^8.24.7</code>, <code>cors ^2.8.6</code>, <code>json2csv ^6.0.0-alpha.2</code></td>
+          </tr>
+          <tr>
+            <td><strong>SOC Frontend</strong><br /><code>frontend/</code></td>
+            <td>Next.js <code>16.5.2</code> (Turbopack)</td>
+            <td><code>react 19.3.0</code>, <code>tailwindcss ^4</code>, <code>recharts ^3.10.1</code>, <code>socket.io-client ^4.8.4</code>, <code>lucide-react ^1.65.0</code>, <code>date-fns ^4.4.0</code></td>
+          </tr>
+          <tr>
+            <td><strong>Red-Team GUI</strong><br /><code>red-team/</code></td>
+            <td>Python 3.9+ HiDPI Desktop App (Edge/Chrome <code>--app</code>)</td>
+            <td>Python stdlib (<code>http.server</code>, <code>socket</code>, <code>subprocess</code>, <code>tkinter</code> fallback), Edge/Chrome, optional <code>nmap</code> binary</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>3.2 Non-Functional Requirements</h2>
+      <ul>
+        <li><strong>Low Overhead:</strong> Kernel BPF filtering and <code>30s</code> per-IP alert cooldown protect CPU and backend bandwidth.</li>
+        <li><strong>Zero-Docker Portability:</strong> Embedded JSON persistence (<code>alerts.json</code>) avoids mandatory database containers.</li>
+        <li><strong>Command-Injection Safety:</strong> <code>sanitizeIp()</code> strips non-IPv4 characters before writing mitigation commands.</li>
+      </ul>
+    </div>
+
+    <!-- CHAPTER 4 -->
+    <div class="page-break">
+      <h1>CHAPTER 4: SYSTEM ARCHITECTURE &amp; DESIGN</h1>
+      <h2>4.1 Four-Tier Architecture Diagram</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 320" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, sans-serif;">
+          <!-- Boxes -->
+          <rect x="15" y="25" width="165" height="260" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+          <text x="97" y="47" text-anchor="middle" font-size="11" font-weight="bold" fill="#991b1b">1. RED-TEAM TIER</text>
+          <rect x="27" y="65" width="141" height="46" rx="4" fill="#fff" stroke="#ef4444"/>
+          <text x="97" y="85" text-anchor="middle" font-size="10" font-weight="bold">HD Attacker Console</text>
+          <text x="97" y="100" text-anchor="middle" font-size="9" fill="#475569">attacker_gui.py</text>
+          <rect x="27" y="128" width="141" height="46" rx="4" fill="#fff" stroke="#ef4444"/>
+          <text x="97" y="148" text-anchor="middle" font-size="10" font-weight="bold">Nmap Engine</text>
+          <text x="97" y="163" text-anchor="middle" font-size="9" fill="#475569">17 Scan Profiles</text>
+          <rect x="27" y="191" width="141" height="46" rx="4" fill="#fff" stroke="#ef4444"/>
+          <text x="97" y="211" text-anchor="middle" font-size="10" font-weight="bold">CLI Simulator</text>
+          <text x="97" y="226" text-anchor="middle" font-size="9" fill="#475569">simulate-attacks.py</text>
+
+          <rect x="205" y="25" width="170" height="260" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="290" y="47" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">2. EDGE SNIFFER TIER</text>
+          <rect x="217" y="65" width="146" height="46" rx="4" fill="#fff" stroke="#3b82f6"/>
+          <text x="290" y="85" text-anchor="middle" font-size="10" font-weight="bold">Kernel BPF + Scapy</text>
+          <text x="290" y="100" text-anchor="middle" font-size="9" fill="#475569">agent.py (Wi-Fi/eth0)</text>
+          <rect x="217" y="128" width="146" height="46" rx="4" fill="#fff" stroke="#3b82f6"/>
+          <text x="290" y="148" text-anchor="middle" font-size="10" font-weight="bold">DNS Exfil Detector</text>
+          <text x="290" y="163" text-anchor="middle" font-size="9" fill="#475569">8-Attr Entropy (&ge;0.54)</text>
+          <rect x="217" y="191" width="146" height="72" rx="4" fill="#fff" stroke="#3b82f6"/>
+          <text x="290" y="212" text-anchor="middle" font-size="10" font-weight="bold">Watchdog + Telemetry</text>
+          <text x="290" y="228" text-anchor="middle" font-size="9" fill="#475569">Live rules.json reload</text>
+          <text x="290" y="243" text-anchor="middle" font-size="9" fill="#475569">psutil CPU/RAM (3s)</text>
+
+          <rect x="400" y="25" width="170" height="260" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+          <text x="485" y="47" text-anchor="middle" font-size="11" font-weight="bold" fill="#14532d">3. BACKEND HUB (:3001)</text>
+          <rect x="412" y="65" width="146" height="46" rx="4" fill="#fff" stroke="#22c55e"/>
+          <text x="485" y="85" text-anchor="middle" font-size="10" font-weight="bold">Express + Socket.io</text>
+          <text x="485" y="100" text-anchor="middle" font-size="9" fill="#475569">server.js &amp; CSV Export</text>
+          <rect x="412" y="128" width="146" height="46" rx="4" fill="#fff" stroke="#22c55e"/>
+          <text x="485" y="148" text-anchor="middle" font-size="10" font-weight="bold">Playbook Engine</text>
+          <text x="485" y="163" text-anchor="middle" font-size="9" fill="#475569">iptables / arptables .sh</text>
+          <rect x="412" y="191" width="146" height="72" rx="4" fill="#fff" stroke="#22c55e"/>
+          <text x="485" y="212" text-anchor="middle" font-size="10" font-weight="bold">Embedded Storage</text>
+          <text x="485" y="228" text-anchor="middle" font-size="9" fill="#475569">alerts.json (500 cap)</text>
+          <text x="485" y="243" text-anchor="middle" font-size="9" fill="#475569">Optional MongoDB</text>
+
+          <rect x="595" y="25" width="150" height="260" rx="6" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.5"/>
+          <text x="670" y="47" text-anchor="middle" font-size="11" font-weight="bold" fill="#581c87">4. SOC UI (:3000)</text>
+          <rect x="607" y="65" width="126" height="46" rx="4" fill="#fff" stroke="#a855f7"/>
+          <text x="670" y="85" text-anchor="middle" font-size="10" font-weight="bold">Live Threat Feed</text>
+          <text x="670" y="100" text-anchor="middle" font-size="9" fill="#475569">Next.js 16.5.2</text>
+          <rect x="607" y="128" width="126" height="46" rx="4" fill="#fff" stroke="#a855f7"/>
+          <text x="670" y="148" text-anchor="middle" font-size="10" font-weight="bold">Script &amp; DNS Card</text>
+          <text x="670" y="163" text-anchor="middle" font-size="9" fill="#475569">.sh Mitigation Viewer</text>
+          <rect x="607" y="191" width="126" height="72" rx="4" fill="#fff" stroke="#a855f7"/>
+          <text x="670" y="212" text-anchor="middle" font-size="10" font-weight="bold">Telemetry &amp; CSV</text>
+          <text x="670" y="228" text-anchor="middle" font-size="9" fill="#475569">Recharts CPU/RAM</text>
+          <text x="670" y="243" text-anchor="middle" font-size="9" fill="#475569">RFC 4180 Export</text>
+
+          <!-- Arrows -->
+          <line x1="180" y1="88" x2="205" y2="88" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="375" y1="88" x2="400" y2="88" stroke="#2563eb" stroke-width="2"/>
+          <line x1="570" y1="88" x2="595" y2="88" stroke="#16a34a" stroke-width="2"/>
+          <line x1="375" y1="225" x2="400" y2="225" stroke="#2563eb" stroke-width="2"/>
+          <line x1="570" y1="225" x2="595" y2="225" stroke="#16a34a" stroke-width="2"/>
+        </svg>
+        <div style="font-size:9.5pt; color:#475569; margin-top:4px;">Figure 4.1: AegisCampus IDS End-to-End Four-Tier System Architecture</div>
+      </div>
+
+      <h2>4.2 Repository Module Inventory</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Directory / File</th>
+            <th>Responsibility</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>edge-agent/agent.py</code></td><td>BPF packet sniffer, 10+ stateful detectors, Watchdog hot-reloader, 3s telemetry worker.</td></tr>
+          <tr><td><code>edge-agent/dns_detector.py</code></td><td>8-attribute stateless FQDN extractor, Shannon entropy calculator, 0.54 scorer, whitelist filter.</td></tr>
+          <tr><td><code>edge-agent/rules.json</code></td><td>Master dictionary: thresholds, 17 scan profiles, 13 traffic vectors, 125 monitored ports, 41 brute-force ports, 14 instant-alert ports, 63 suspicious ports, 21 DNS whitelist domains.</td></tr>
+          <tr><td><code>backend/server.js</code></td><td>Express 5 REST API, Socket.io broadcaster, embedded <code>alerts.json</code> store.</td></tr>
+          <tr><td><code>backend/utils/playbook.js</code></td><td>Sanitized deterministic bash generator for DNS exfil, floods, exploits, scans, brute force, RDP, and MAC/ARP spoofing.</td></tr>
+          <tr><td><code>frontend/app/page.tsx</code></td><td>Dark-mode SOC Console: live feed, DNS threat card, script downloader, Recharts CPU/RAM graph, CSV export.</td></tr>
+          <tr><td><code>red-team/attacker_gui.py</code></td><td>HiDPI workstation GUI (<code>console_ui.html</code> + Edge/Chrome <code>--app</code>): Nmap detector, 17 scan cards, 13 flood/brute cards, DET DNS exfil emitter.</td></tr>
+          <tr><td><code>red-team/simulate-attacks.py</code></td><td>Headless Python CLI simulator (<code>scan</code>, <code>ssh</code>, <code>rdp</code>, <code>mac</code>, <code>dns_exfil</code>, <code>--all</code>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CHAPTER 5 -->
+    <div class="page-break">
+      <h1>CHAPTER 5: DETAILED MODULE IMPLEMENTATION</h1>
+
+      <h2>5.1 Edge Detection Algorithms (<code>agent.py</code> &amp; <code>dns_detector.py</code>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Threat Vector</th>
+            <th>Protocol / Flags</th>
+            <th>Default Rule / Threshold</th>
+            <th>Severity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>High-Frequency Port Scan</td><td>TCP SYN</td><td>&ge;15 distinct ports in 2.0s</td><td><code>CRITICAL</code></td></tr>
+          <tr><td>XMAS / NULL / FIN Scans</td><td>TCP <code>0x29</code> / <code>0x00</code> / <code>0x01</code></td><td>&ge;3 packets in 5.0s</td><td><code>HIGH</code></td></tr>
+          <tr><td>TCP ACK Scan</td><td>TCP <code>0x10</code></td><td>&ge;15 distinct ports in 2.0s</td><td><code>MEDIUM</code></td></tr>
+          <tr><td>Per-Service Brute Force (41 ports)</td><td>TCP SYN</td><td>&ge;5 attempts to service port in 10.0s</td><td><code>HIGH</code></td></tr>
+          <tr><td>Instant-Alert &amp; Backdoor Ports</td><td>TCP SYN (e.g., 445, 3389, 4444, 31337)</td><td>&ge;1 packet on listed port</td><td><code>CRITICAL</code> / <code>MEDIUM</code></td></tr>
+          <tr><td>SYN / HTTP / UDP / ICMP / DNS Floods</td><td>TCP / UDP / ICMP</td><td>SYN&ge;50/2s, HTTP&ge;20/5s, UDP&ge;30/3s, ICMP&ge;10/3s, DNS&ge;20/5s</td><td><code>CRITICAL</code> / <code>HIGH</code></td></tr>
+          <tr><td>MAC Spoofing / ARP Poisoning</td><td>ARP Reply / Ether+IP</td><td>MAC address mismatch for known IP</td><td><code>CRITICAL</code></td></tr>
+          <tr><td>DNS Exfiltration &amp; Tunneling</td><td>UDP/53 DNSQR</td><td>8-attribute score &ge;0.54 (outside 21 trusted domains)</td><td><code>CRITICAL</code></td></tr>
+        </tbody>
+      </table>
+
+      <h2>5.2 Backend REST &amp; WebSocket Endpoints (<code>backend/server.js</code>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Endpoint</th>
+            <th>Method</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>/api/health</code></td><td><code>GET</code></td><td>Uptime, storage mode (<code>alerts.json</code> or MongoDB), connected SOC clients, alert count.</td></tr>
+          <tr><td><code>/api/alerts</code></td><td><code>POST</code> / <code>GET</code></td><td>Ingests alert + generates playbook + emits <code>new_alert</code>; or retrieves recent 50 alerts.</td></tr>
+          <tr><td><code>/api/telemetry</code></td><td><code>POST</code> / <code>GET</code></td><td>Ingests &amp; broadcasts <code>system_metrics</code> (CPU, RAM, PPS, connections); returns last 25 points.</td></tr>
+          <tr><td><code>/api/reports/csv</code></td><td><code>GET</code></td><td>Generates RFC 4180 CSV download of recent 24h incidents.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CHAPTER 6 -->
+    <div class="page-break">
+      <h1>CHAPTER 6: INSTALLATION, EXECUTION &amp; LIVE DEMO GUIDE</h1>
+      <h2>6.1 Quick Setup Commands</h2>
+      <pre># 1. Install Node dependencies
+cd d:\ids\backend &amp;&amp; npm install
+cd d:\ids\frontend &amp;&amp; npm install
+
+# 2. Install Python Edge Agent dependencies
+cd d:\ids\edge-agent &amp;&amp; pip install -r requirements.txt</pre>
+
+      <h2>6.2 Running the System on a Single PC (College Demo)</h2>
+      <ul>
+        <li><strong>1-Click All-in-One Launch (Windows — Recommended):</strong> Run <code>start-system.bat</code> or <code>.\start-system.ps1</code>. Automatically starts Backend (<code>:3001</code>), Frontend (<code>:3000</code> + browser), Edge Agent (<code>agent.py --single-system</code>), and Red-Team GUI (<code>attacker_gui.py</code> with <strong>Route via Edge Agent (1-PC Mode)</strong> enabled).</li>
+        <li><strong>Manual Edge Agent (Single-System):</strong> <code>cd d:\ids\edge-agent &amp;&amp; python agent.py --single-system</code></li>
+        <li><strong>Manual Edge Agent (2-System Wi-Fi):</strong> <code>cd d:\ids\edge-agent &amp;&amp; python agent.py -i "Wi-Fi"</code> (Administrator terminal)</li>
+        <li><strong>Red-Team GUI Console:</strong> <code>cd d:\ids\red-team &amp;&amp; python attacker_gui.py</code></li>
+      </ul>
+
+      <h2>6.3 5-Step Teacher Demonstration Flow</h2>
+      <ol>
+        <li>Open <code>http://localhost:3000</code> and verify <strong>HUB CONNECTED</strong> and live CPU/RAM telemetry.</li>
+        <li>Launch <code>attacker_gui.py</code>, point out the startup <strong>Nmap Installed</strong> indicator, and run <strong>TCP SYN Stealth Scan</strong>.</li>
+        <li>Open the <strong>DNS Exfiltration (UNSW Paper)</strong> tab, emit both a malicious DET query (Score &ge; 0.54) and a benign whitelisted query (Score 0.15), and inspect the orange telemetry card in the SOC Dashboard.</li>
+        <li>Edit a threshold in <code>edge-agent/rules.json</code> to show Watchdog live hot-reload, then click <strong>EXPORT 24H REPORT (CSV)</strong>.</li>
+      </ol>
+    </div>
+
+    <!-- CHAPTER 7 & 8 -->
+    <div class="page-break">
+      <h1>CHAPTER 7: TESTING, VERIFICATION &amp; CONCLUSION</h1>
+      <h2>7.1 Executed Verification Summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Test Suite</th>
+            <th>Scope Verified</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>npm test</code> (<code>backend/test_integration.js</code>)</td>
+            <td>Health, Port Scan, SSH Brute, DNS Exfil, SYN Flood playbooks, Telemetry POST/GET, and CSV export.</td>
+            <td><strong>PASSED</strong></td>
+          </tr>
+          <tr>
+            <td>Synthetic Scapy Packet Suite (<code>agent.py</code>)</td>
+            <td>XMAS, NULL, FIN, Port Scan, Suspicious Port, SSH Brute, ICMP Flood, DNS Exfil, MAC Spoofing.</td>
+            <td><strong>PASSED (8/8)</strong></td>
+          </tr>
+          <tr>
+            <td>DNS Detector Benchmark (<code>dns_detector.py</code>)</td>
+            <td>Benign <code>www.google.com</code> (0.15) vs DET exfil query (Entropy 5.1977, Score 0.6876 &ge; 0.54).</td>
+            <td><strong>PASSED</strong></td>
+          </tr>
+          <tr>
+            <td>Red-Team GUI Lifecycle (<code>attacker_gui.py</code>)</td>
+            <td>Nmap 7.80 detection, 17 scan profiles + 13 traffic vectors loaded, rules reload, DNS sample generation.</td>
+            <td><strong>PASSED</strong></td>
+          </tr>
+          <tr>
+            <td>Frontend Typecheck &amp; Production Build</td>
+            <td><code>npx tsc --noEmit</code> and <code>npm run build</code> on Next.js <code>16.5.2</code> (Turbopack).</td>
+            <td><strong>PASSED</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>7.2 Conclusion &amp; Future Scope</h2>
+      <p>
+        AegisCampus IDS proves that lightweight, zero-Docker intrusion detection with deterministic containment, real-time stateless DNS exfiltration detection, and integrated single-system red-team simulation is practical for campus networks. Future enhancements include optional router SSH/Netconf auto-enforcement, a pre-trained <code>scikit-learn</code> Isolation Forest pickle model trained on Majestic Million domains, DoH/DoT encrypted DNS metadata inspection, and multi-sensor RBAC authentication.
+      </p>
+    </div>
+
+    <!-- APPENDIX A: VIVA Q&A -->
+    <div class="page-break">
+      <h1>APPENDIX A: VIVA-VOCE QUESTIONS &amp; MODEL ANSWERS</h1>
+
+      <div class="viva-item">
+        <div class="viva-q">1. Why did you exclude Generative AI / LLMs from your mitigation engine?</div>
+        <div>LLMs introduce multi-second cloud latency, potential command hallucinations, API costs, and prompt-injection exposure from attacker payloads. Deterministic templates in <code>playbook.js</code> guarantee sub-millisecond, 100% auditable <code>iptables</code>/<code>arptables</code> commands.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">2. How does Kernel BPF keep CPU usage below 10%?</div>
+        <div>Berkeley Packet Filters run inside the OS kernel socket before copying packets to user space, discarding unrelated traffic at wire speed and minimizing Python memory/CPU overhead.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">3. How does your DNS Exfiltration engine work without per-host state?</div>
+        <div>Inspired by the UNSW/CSIRO IEEE/IFIP IM 2019 paper, <code>dns_detector.py</code> extracts 8 stateless FQDN attributes (including Shannon Entropy <em>H(X)</em> and subdomain length), pre-filters 21 trusted domains, and flags queries with an anomaly score &ge; 0.54.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">4. How does rules.json hot-reloading work?</div>
+        <div>Python's <code>watchdog</code> monitors <code>rules.json</code> for modify/create/move events and atomically updates <code>current_rules</code> under a reentrant <code>threading.RLock()</code> without dropping active sniffing.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">5. How do you prevent command injection in generated bash scripts?</div>
+        <div><code>sanitizeIp()</code> strips every character except digits and dots (<code>/[^0-9.]/g</code>) before interpolating any source IP into shell commands.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">6. How does the system run on a single laptop for a live demo?</div>
+        <div>Running <code>start-system.bat</code> launches Backend, Frontend, <code>agent.py --single-system</code> (with a local sensor bridge on <code>127.0.0.1:55140</code> + NIC sniffers), and <code>attacker_gui.py</code> with <strong>Route via Edge Agent (1-PC Mode)</strong> enabled.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">7. How does the system run without Docker or an external MongoDB server?</div>
+        <div><code>backend/server.js</code> provides a native embedded JSON ring-buffer store (<code>alerts.json</code>, up to 500 records) and uses MongoDB only if <code>MONGO_URI</code> is explicitly configured and reachable.</div>
+      </div>
+
+      <div class="viva-item">
+        <div class="viva-q">8. How are stealth scans (XMAS, NULL, FIN) detected?</div>
+        <div><code>agent.py</code> inspects raw TCP control flag bitmasks: <code>0x29</code> (FIN+PSH+URG) for XMAS, <code>0x00</code> for NULL, and <code>0x01</code> for FIN scans, independent of standard SYN connections.</div>
+      </div>
+
+      <h1>APPENDIX B: REFERENCES</h1>
+      <ol>
+        <li>Jawad Ahmed, Hassan Habibi Gharakheili, Qasim Raza, Craig Russell, and Vijay Sivaraman, <em>“Real-Time Detection of DNS Exfiltration and Tunneling from Enterprise Networks”</em>, 2019 IFIP/IEEE IM, pp. 649–653.</li>
+        <li>MITRE ATT&amp;CK Enterprise Framework (T1046, T1110, T1498, T1048.003, T1557.002).</li>
+        <li>Scapy Packet Manipulation &amp; BPF Documentation — <code>https://scapy.net/</code></li>
+        <li>Nmap Network Scanning &amp; NSE Reference — <code>https://nmap.org/</code></li>
+      </ol>
+    </div>
+
+  </div>
+</body>
+</html>

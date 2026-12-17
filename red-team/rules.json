@@ -1,5 +1,79 @@
 {
-  "_comment": "AegisCampus IDS & Red-Team Attack Simulation Rules Dictionary. Catalogs detection thresholds, signatures, scan profiles, and attack vectors.",
+  "_comment": "AegisCampus IDS — Edge Sniffer Dynamic Detection Rules & Scan Profiles v3. Monitored by Python Watchdog: live-edit this file to hot-reload thresholds without restarting the agent.",
+
+  "port_scan_threshold": 15,
+  "port_scan_window_seconds": 2.0,
+
+  "brute_force_threshold": 5,
+  "brute_force_window_seconds": 10.0,
+
+  "http_flood_threshold": 20,
+  "http_flood_window_seconds": 5.0,
+
+  "icmp_flood_threshold": 10,
+  "icmp_flood_window_seconds": 3.0,
+
+  "udp_flood_threshold": 30,
+  "udp_flood_window_seconds": 3.0,
+
+  "dns_flood_threshold": 20,
+  "dns_flood_window_seconds": 5.0,
+
+  "dns_exfiltration_anomaly_threshold": 0.54,
+  "dns_exfiltration_entropy_threshold": 3.2,
+  "dns_exfiltration_subdomain_len_threshold": 30,
+  "dns_exfiltration_max_label_len_threshold": 28,
+
+  "trusted_dns_whitelist": [
+    "akadns.net",
+    "googleapis.com",
+    "gstatic.com",
+    "in-addr.arpa",
+    "ip6.arpa",
+    "mcafee.com",
+    "onmicrosoft.com",
+    "senderbase.org",
+    "sophosxl.net",
+    "spamhaus.org",
+    "spotify.com",
+    "google.com",
+    "apple.com",
+    "microsoft.com",
+    "windowsupdate.com",
+    "amazonaws.com",
+    "cloudflare.com",
+    "akamaiedge.net",
+    "azure.com",
+    "office.com",
+    "github.com"
+  ],
+
+  "syn_flood_threshold": 50,
+  "syn_flood_window_seconds": 2.0,
+
+  "arp_spoof_threshold": 5,
+  "arp_spoof_window_seconds": 3.0,
+
+  "slow_scan_threshold": 8,
+  "slow_scan_window_seconds": 60.0,
+
+  "xmas_scan_threshold": 3,
+  "null_scan_threshold": 3,
+  "fin_scan_threshold": 3,
+
+  "fragmentation_threshold": 20,
+  "fragmentation_window_seconds": 5.0,
+
+  "connection_flood_threshold": 100,
+  "connection_flood_window_seconds": 10.0,
+
+  "login_failure_threshold": 5,
+  "login_failure_window_seconds": 30.0,
+
+  "service_brute_threshold": 5,
+  "service_brute_window_seconds": 10.0,
+
+  "cooldown_seconds": 30,
 
   "detection_thresholds": {
     "port_scan_threshold": 15,
@@ -25,16 +99,23 @@
     "xmas_scan_threshold": 3,
     "null_scan_threshold": 3,
     "fin_scan_threshold": 3,
-    "fragmentation_threshold": 20,
-    "fragmentation_window_seconds": 5.0,
-    "connection_flood_threshold": 100,
-    "connection_flood_window_seconds": 10.0,
-    "login_failure_threshold": 5,
-    "login_failure_window_seconds": 30.0,
     "cooldown_seconds": 30
   },
 
   "scan_profiles": {
+    "DNS_EXFILTRATION_TUNNELING": {
+      "id": "SCAN-00",
+      "name": "DNS Exfiltration & Tunneling Probe (UNSW/CSIRO Paper)",
+      "category": "Data Exfiltration & C2",
+      "severity": "CRITICAL",
+      "mitre_attack_id": "T1048.003",
+      "nmap_args": ["-sU", "-p", "53", "--script", "dns-brute"],
+      "protocol": "UDP/53",
+      "description": "High-entropy covert communication tunneling data in subdomains (UNSW/CSIRO 8-attribute stateless model).",
+      "pattern": "Subdomain payload length 30-205 chars, Shannon entropy >= 3.2, anomalous FQDN structure",
+      "default_ports": [53],
+      "detection_rule": "dns_anomaly_score >= 0.54 and primary_domain not in trusted_whitelist"
+    },
     "SYN_STEALTH": {
       "id": "SCAN-01",
       "name": "TCP SYN Stealth Scan",
@@ -359,30 +440,84 @@
     27019, 28017, 50000, 50070, 50075, 50090, 54321, 61616
   ],
 
+  "brute_force_ports": {
+    "21":    "FTP",
+    "22":    "SSH",
+    "23":    "Telnet",
+    "25":    "SMTP",
+    "80":    "HTTP Basic Auth",
+    "110":   "POP3",
+    "143":   "IMAP",
+    "389":   "LDAP",
+    "443":   "HTTPS Basic Auth",
+    "445":   "SMB",
+    "465":   "SMTPS",
+    "587":   "SMTP Submission",
+    "636":   "LDAPS",
+    "993":   "IMAPS",
+    "995":   "POP3S",
+    "1433":  "MSSQL",
+    "1521":  "Oracle DB",
+    "1723":  "PPTP VPN",
+    "2082":  "cPanel HTTP",
+    "2083":  "cPanel HTTPS",
+    "2086":  "WHM HTTP",
+    "2087":  "WHM HTTPS",
+    "2222":  "DirectAdmin SSH",
+    "3306":  "MySQL",
+    "3389":  "RDP",
+    "5432":  "PostgreSQL",
+    "5900":  "VNC",
+    "5984":  "CouchDB",
+    "6379":  "Redis",
+    "7001":  "WebLogic",
+    "7474":  "Neo4j HTTP",
+    "8080":  "HTTP Proxy / Tomcat",
+    "8161":  "ActiveMQ Admin",
+    "8888":  "Jupyter Notebook",
+    "9042":  "Cassandra",
+    "9200":  "Elasticsearch HTTP",
+    "11211": "Memcached",
+    "15672": "RabbitMQ Management",
+    "27017": "MongoDB",
+    "27018": "MongoDB Shard",
+    "50000": "IBM DB2"
+  },
+
   "instant_alert_ports": {
-    "23": "Telnet Probe Detected",
-    "135": "MS-RPC Probe",
-    "137": "NetBIOS Name Service Probe",
-    "138": "NetBIOS Datagram Probe",
-    "139": "NetBIOS Session Probe",
-    "161": "SNMP Community Sweep",
-    "445": "SMB / EternalBlue Probe",
-    "1433": "MSSQL Direct Probe",
-    "3389": "RDP Unauthorized Probe",
-    "4444": "Metasploit Shell Listener Probe",
-    "5900": "VNC Unauthorized Probe",
-    "6667": "IRC C2 Channel Probe",
-    "31337": "Back Orifice Elite Port Detected",
+    "23":    "Telnet Probe Detected",
+    "135":   "MS-RPC Probe",
+    "137":   "NetBIOS Name Service Probe",
+    "138":   "NetBIOS Datagram Probe",
+    "139":   "NetBIOS Session Probe",
+    "161":   "SNMP Probe",
+    "445":   "SMB / EternalBlue Probe",
+    "1433":  "MSSQL Direct Probe",
+    "3389":  "RDP Unauthorized Probe",
+    "4444":  "Metasploit Default Shell Detected",
+    "5900":  "VNC Unauthorized Probe",
+    "6667":  "IRC C2 Channel Detected",
+    "31337": "Back Orifice / Elite Port Detected",
     "54321": "Reverse Shell Port Detected"
   },
 
+  "suspicious_ports": [
+    31, 41, 58, 69, 79, 98, 512, 513, 514, 515,
+    540, 555, 666, 1001, 1080, 1234, 1337, 1883,
+    2001, 2002, 2049, 2222, 2745, 3127, 4321, 4444,
+    4899, 5000, 5554, 5555, 6000, 6001, 6006, 6666,
+    6667, 6969, 7000, 7070, 7777, 8181, 9001, 9002,
+    9003, 9999, 10080, 12345, 12346, 13337, 16959,
+    20000, 20034, 27374, 28431, 31337, 33270, 40421,
+    47262, 54320, 54321, 60000, 61466, 65000, 65535
+  ],
+
   "whitelist_ips": [
-    "127.0.0.1",
     "192.168.1.1",
     "10.0.0.1",
     "127.0.0.254"
   ],
 
-  "backend_url": "http://localhost:3001"
+  "backend_url": "http://localhost:3001",
+  "telemetry_interval_seconds": 3
 }
-

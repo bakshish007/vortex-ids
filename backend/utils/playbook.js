@@ -7,22 +7,179 @@
 function sanitizeIp(ip) {
   if (!ip || typeof ip !== 'string') return '0.0.0.0';
   // Allow only valid IPv4 characters to prevent bash injection in mitigation script
-  return ip.replace(/[^0-9.]/g, '');
+  const clean = ip.replace(/[^0-9.]/g, '');
+  return clean || '0.0.0.0';
 }
 
-function getPlaybook(attackType, sourceIp, targetPort = 0) {
+const VALID_SEVERITIES = new Set(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']);
+
+function getPlaybook(attackType, sourceIp, targetPort = 0, requestedSeverity = null) {
   const cleanIp = sanitizeIp(sourceIp);
   const typeNormalized = (attackType || '').toLowerCase().trim();
+  const portNum = Number(targetPort) || 0;
   const timestampIso = new Date().toISOString();
+  const overrideSeverity =
+    requestedSeverity && VALID_SEVERITIES.has(String(requestedSeverity).toUpperCase())
+      ? String(requestedSeverity).toUpperCase()
+      : null;
 
-  // 1. Port Scan
-  if (typeNormalized.includes('scan') || typeNormalized.includes('port')) {
+  // 0. DNS Exfiltration & Tunneling (UNSW/CSIRO Paper: Jawad Ahmed et al.)
+  if (
+    typeNormalized.includes('dns') &&
+    (typeNormalized.includes('exfil') ||
+      typeNormalized.includes('tunnel') ||
+      typeNormalized.includes('covert'))
+  ) {
     return {
-      severity: 'CRITICAL',
+      severity: overrideSeverity || 'CRITICAL',
       mitigationScript: `#!/bin/bash
 # ==============================================================================
 # AegisCampus IDS — Deterministic Mitigation Playbook
-# Incident: Port Scan Detected
+# Incident: Real-Time DNS Exfiltration / Tunneling Detected
+# Target Offending Host: ${cleanIp}
+# Port: ${portNum || 53} (DNS UDP/TCP)
+# Timestamp: ${timestampIso}
+# Methodology: Stateless 8-Attribute Anomaly Scoring (UNSW/CSIRO Model)
+# Engine: Rule-Based Deterministic (Zero GenAI)
+# ==============================================================================
+
+echo "[AEGIS-IDS] Halting covert DNS exfiltration channel from ${cleanIp}..."
+
+# Step 1: Immediately drop outbound and ingress DNS traffic from compromised host
+iptables -A INPUT -p udp --dport 53 -s ${cleanIp} -j DROP
+iptables -A INPUT -p tcp --dport 53 -s ${cleanIp} -j DROP
+iptables -A FORWARD -p udp --dport 53 -s ${cleanIp} -j DROP
+
+# Step 2: Terminate active UDP/TCP DNS sockets associated with this client
+ss -K dst :53 src ${cleanIp} 2>/dev/null || true
+conntrack -D -p udp --dport 53 -s ${cleanIp} 2>/dev/null || true
+
+# Step 3: Log exfiltration attempt for digital forensics audit
+iptables -A INPUT -p udp --dport 53 -s ${cleanIp} -m limit --limit 3/min -j LOG --log-prefix "AEGIS-DNS-EXFIL-BLOCKED: "
+
+echo "[AEGIS-IDS] Host ${cleanIp} DNS exfiltration channel severed successfully."
+exit 0
+`,
+    };
+  }
+
+  // 1. DoS / DDoS Floods & Amplification (SYN, UDP, ICMP, HTTP, Slowloris, DNS/NTP/Memcached)
+  if (
+    typeNormalized.includes('flood') ||
+    typeNormalized.includes('dos') ||
+    typeNormalized.includes('slowloris') ||
+    typeNormalized.includes('amplif')
+  ) {
+    const isCritical =
+      typeNormalized.includes('syn') ||
+      typeNormalized.includes('udp') ||
+      typeNormalized.includes('http') ||
+      typeNormalized.includes('amplif');
+    return {
+      severity: overrideSeverity || (isCritical ? 'CRITICAL' : 'HIGH'),
+      mitigationScript: `#!/bin/bash
+# ==============================================================================
+# AegisCampus IDS — Deterministic Mitigation Playbook
+# Incident: ${attackType || 'Denial of Service / Flood'}
+# Target Source IP: ${cleanIp}
+# Target Port: ${portNum || 'ALL'}
+# Timestamp: ${timestampIso}
+# Engine: Rule-Based Deterministic (Zero GenAI)
+# ==============================================================================
+
+echo "[AEGIS-IDS] Mitigating flood / DoS traffic from ${cleanIp}..."
+
+# Step 1: Enable kernel SYN cookies against half-open exhaustion
+sysctl -w net.ipv4.tcp_syncookies=1 2>/dev/null || true
+
+# Step 2: Drop high-volume flood packets from offending source
+iptables -I INPUT 1 -s ${cleanIp} -j DROP
+iptables -I FORWARD 1 -s ${cleanIp} -j DROP
+
+# Step 3: Flush active tracked connections for source IP
+conntrack -D -s ${cleanIp} 2>/dev/null || true
+
+echo "[AEGIS-IDS] DoS traffic from ${cleanIp} dropped successfully."
+exit 0
+`,
+    };
+  }
+
+  // 2. SMB / EternalBlue / Exploitation / Reverse Shell / C2 / Malware Probes
+  if (
+    typeNormalized.includes('eternalblue') ||
+    typeNormalized.includes('smb') ||
+    typeNormalized.includes('shellshock') ||
+    typeNormalized.includes('log4shell') ||
+    typeNormalized.includes('reverse shell') ||
+    typeNormalized.includes('c2') ||
+    typeNormalized.includes('beacon') ||
+    typeNormalized.includes('suspicious port') ||
+    typeNormalized.includes('metasploit') ||
+    typeNormalized.includes('kerberoast') ||
+    typeNormalized.includes('credential dump') ||
+    typeNormalized.includes('lateral') ||
+    portNum === 445 ||
+    portNum === 4444 ||
+    portNum === 31337 ||
+    portNum === 54321
+  ) {
+    return {
+      severity: overrideSeverity || 'CRITICAL',
+      mitigationScript: `#!/bin/bash
+# ==============================================================================
+# AegisCampus IDS — Deterministic Mitigation Playbook
+# Incident: ${attackType || 'Critical Exploitation / C2 Probe'}
+# Target Source IP: ${cleanIp}
+# Target Port: ${portNum || 'N/A'}
+# Timestamp: ${timestampIso}
+# Engine: Rule-Based Deterministic (Zero GenAI)
+# ==============================================================================
+
+echo "[AEGIS-IDS] Isolating exploitation / C2 host: ${cleanIp} (Port ${portNum || 'N/A'})"
+
+# Step 1: Block both ingress and egress to prevent reverse shell / lateral spread
+iptables -I INPUT 1 -s ${cleanIp} -j DROP
+iptables -I OUTPUT 1 -d ${cleanIp} -j DROP
+iptables -I FORWARD 1 -s ${cleanIp} -j DROP
+
+# Step 2: Sever any live TCP sessions immediately
+ss -K dst ${cleanIp} 2>/dev/null || true
+ss -K src ${cleanIp} 2>/dev/null || true
+conntrack -D -s ${cleanIp} 2>/dev/null || true
+
+echo "[AEGIS-IDS] Host ${cleanIp} completely quarantined."
+exit 0
+`,
+    };
+  }
+
+  // 3. Port Scans / Nmap Reconnaissance / OS Fingerprinting
+  if (
+    typeNormalized.includes('scan') ||
+    typeNormalized.includes('port') ||
+    typeNormalized.includes('fingerprint') ||
+    typeNormalized.includes('ping sweep') ||
+    typeNormalized.includes('version') ||
+    typeNormalized.includes('vuln')
+  ) {
+    const defaultSev =
+      typeNormalized.includes('connect') ||
+      typeNormalized.includes('ack') ||
+      typeNormalized.includes('udp') ||
+      typeNormalized.includes('version') ||
+      typeNormalized.includes('fast')
+        ? 'MEDIUM'
+        : typeNormalized.includes('ping')
+        ? 'LOW'
+        : 'CRITICAL';
+
+    return {
+      severity: overrideSeverity || defaultSev,
+      mitigationScript: `#!/bin/bash
+# ==============================================================================
+# AegisCampus IDS — Deterministic Mitigation Playbook
+# Incident: ${attackType || 'Port Scan / Reconnaissance Detected'}
 # Target Source IP: ${cleanIp}
 # Timestamp: ${timestampIso}
 # Engine: Rule-Based Deterministic (Zero GenAI)
@@ -46,41 +203,52 @@ exit 0
     };
   }
 
-  // 2. SSH Brute Force
-  if (typeNormalized.includes('ssh') || typeNormalized.includes('brute')) {
+  // 4. Service Brute Force & Unauthorized Auth (SSH, FTP, MySQL, Redis, HTTP, Telnet, VNC)
+  if (
+    typeNormalized.includes('ssh') ||
+    typeNormalized.includes('brute') ||
+    typeNormalized.includes('spray') ||
+    typeNormalized.includes('telnet') ||
+    typeNormalized.includes('vnc') ||
+    typeNormalized.includes('redis') ||
+    typeNormalized.includes('mysql') ||
+    typeNormalized.includes('mongo') ||
+    typeNormalized.includes('ftp')
+  ) {
+    const svcPort = portNum || 22;
     return {
-      severity: 'HIGH',
+      severity: overrideSeverity || 'HIGH',
       mitigationScript: `#!/bin/bash
 # ==============================================================================
 # AegisCampus IDS — Deterministic Mitigation Playbook
-# Incident: SSH Brute Force Attack
+# Incident: ${attackType || 'Service Brute Force Attack'}
 # Target Source IP: ${cleanIp}
-# Port: ${targetPort || 22}
+# Port: ${svcPort}
 # Timestamp: ${timestampIso}
 # Engine: Rule-Based Deterministic (Zero GenAI)
 # ==============================================================================
 
-echo "[AEGIS-IDS] Mitigating SSH Brute Force from ${cleanIp}"
+echo "[AEGIS-IDS] Mitigating Brute Force / Unauth Probe from ${cleanIp} on Port ${svcPort}"
 
-# Step 1: Immediately drop SSH traffic from offending host
-iptables -A INPUT -p tcp --dport 22 -s ${cleanIp} -j DROP
+# Step 1: Immediately drop traffic to targeted service port from offending host
+iptables -A INPUT -p tcp --dport ${svcPort} -s ${cleanIp} -j DROP
 
 # Step 2: Add to dynamic recent hitlist for stateful suppression (1-hour block)
-iptables -A INPUT -p tcp --dport 22 -m state --state NEW -m recent --update --seconds 3600 --hitcount 3 --name SSH_ATTACK -j DROP
+iptables -A INPUT -p tcp --dport ${svcPort} -m state --state NEW -m recent --update --seconds 3600 --hitcount 3 --name SVC_ATTACK -j DROP
 
-# Step 3: Flush existing SSH sockets from source IP
-ss -K dst :22 src ${cleanIp} 2>/dev/null || true
+# Step 3: Flush existing sockets from source IP
+ss -K dst :${svcPort} src ${cleanIp} 2>/dev/null || true
 
-echo "[AEGIS-IDS] SSH protection active for ${cleanIp}."
+echo "[AEGIS-IDS] Port ${svcPort} protection active for ${cleanIp}."
 exit 0
 `,
     };
   }
 
-  // 3. RDP Probe
-  if (typeNormalized.includes('rdp') || targetPort === 3389) {
+  // 5. RDP Probe
+  if (typeNormalized.includes('rdp') || portNum === 3389) {
     return {
-      severity: 'MEDIUM',
+      severity: overrideSeverity || 'MEDIUM',
       mitigationScript: `#!/bin/bash
 # ==============================================================================
 # AegisCampus IDS — Deterministic Mitigation Playbook
@@ -101,10 +269,10 @@ exit 0
     };
   }
 
-  // 4. MAC Spoofing / ARP Poisoning
+  // 6. MAC Spoofing / ARP Poisoning / DNS Spoofing
   if (typeNormalized.includes('mac') || typeNormalized.includes('spoof') || typeNormalized.includes('arp')) {
     return {
-      severity: 'CRITICAL',
+      severity: overrideSeverity || 'CRITICAL',
       mitigationScript: `#!/bin/bash
 # ==============================================================================
 # AegisCampus IDS — Deterministic Mitigation Playbook
@@ -131,13 +299,13 @@ exit 0
     };
   }
 
-  // 5. Default Suspicious Threshold Violation
+  // 7. Default Suspicious Threshold Violation
   return {
-    severity: 'LOW',
+    severity: overrideSeverity || 'LOW',
     mitigationScript: `#!/bin/bash
 # ==============================================================================
 # AegisCampus IDS — Deterministic Mitigation Playbook
-# Incident: Suspicious Network Anomaly
+# Incident: ${attackType || 'Suspicious Network Anomaly'}
 # Target Source IP: ${cleanIp}
 # Timestamp: ${timestampIso}
 # Engine: Rule-Based Deterministic (Zero GenAI)
@@ -159,4 +327,3 @@ module.exports = {
   getPlaybook,
   sanitizeIp,
 };
-

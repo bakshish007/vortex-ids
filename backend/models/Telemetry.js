@@ -9,6 +9,14 @@ const TelemetrySchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  packetsPerSec: {
+    type: Number,
+    default: 0,
+  },
+  activeConnections: {
+    type: Number,
+    default: 0,
+  },
   timestamp: {
     type: Date,
     default: Date.now,

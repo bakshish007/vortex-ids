@@ -57,11 +57,13 @@ function persistLocalAlert(alert) {
   }
 }
 
+const telemetryHistory = [];
+
 // Socket.io initialization with open CORS for SOC Dashboard
 const io = new Server(server, {
   cors: {
     origin: '*',
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'DELETE'],
   },
 });
 
@@ -129,7 +131,7 @@ app.get('/api/health', (req, res) => {
  */
 app.post('/api/alerts', async (req, res) => {
   try {
-    const { sourceIp, targetPort, attackType, details, timestamp } = req.body;
+    const { sourceIp, targetPort, attackType, severity: requestedSeverity, details, timestamp } = req.body;
 
     if (!sourceIp || !attackType) {
       return res.status(400).json({
@@ -138,7 +140,7 @@ app.post('/api/alerts', async (req, res) => {
     }
 
     // Pass through Deterministic Playbook Engine
-    const { severity, mitigationScript } = getPlaybook(attackType, sourceIp, targetPort);
+    const { severity, mitigationScript } = getPlaybook(attackType, sourceIp, targetPort, requestedSeverity);
 
     const alertData = {
       _id: 'alt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
@@ -198,6 +200,9 @@ app.post('/api/telemetry', (req, res) => {
       timestamp: new Date().toISOString(),
     };
 
+    telemetryHistory.push(telemetryPayload);
+    if (telemetryHistory.length > 100) telemetryHistory.shift();
+
     // Broadcast directly to SOC Dashboard via Socket.io
     io.emit('system_metrics', telemetryPayload);
 
@@ -209,6 +214,14 @@ app.post('/api/telemetry', (req, res) => {
     console.error('[AEGIS-TELEMETRY-ERROR]', error);
     return res.status(500).json({ error: 'Failed to stream telemetry' });
   }
+});
+
+/**
+ * GET /api/telemetry
+ * Returns recent telemetry history for initial dashboard hydration.
+ */
+app.get('/api/telemetry', (req, res) => {
+  return res.status(200).json(telemetryHistory.slice(-25));
 });
 
 /**
@@ -225,6 +238,32 @@ app.get('/api/alerts', async (req, res) => {
   } catch (error) {
     console.error('[AEGIS-GET-ALERTS-ERROR]', error);
     return res.status(500).json({ error: 'Failed to retrieve alerts' });
+  }
+});
+
+/**
+ * DELETE /api/alerts
+ * Clears persisted threat stream logs from storage and notifies connected SOC clients.
+ */
+app.delete('/api/alerts', async (req, res) => {
+  try {
+    localAlerts = [];
+    try {
+      fs.writeFileSync(ALERTS_FILE, '[]');
+    } catch (writeErr) {
+      console.error('[AEGIS-STORAGE] Failed clearing alerts.json:', writeErr);
+    }
+
+    if (isDbConnected && mongoose.connection.readyState === 1) {
+      await Alert.deleteMany({});
+    }
+
+    io.emit('alerts_cleared');
+    console.log('[AEGIS-ALERTS] Threat stream logs cleared by SOC operator.');
+    return res.status(200).json({ status: 'cleared', remaining: 0 });
+  } catch (error) {
+    console.error('[AEGIS-DELETE-ALERTS-ERROR]', error);
+    return res.status(500).json({ error: 'Failed to clear alerts' });
   }
 });
 
@@ -278,12 +317,16 @@ app.get('/api/reports/csv', async (req, res) => {
   }
 });
 
-// Start Server
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`=======================================================`);
-  console.log(` AegisCampus IDS Core Backend (Native Standalone)`);
-  console.log(` Port: ${PORT} | WebSocket Hub: Active`);
-  console.log(` Zero Docker Required | Storage: Native JSON Embedded`);
-  console.log(` Compliance Reporter: GET /api/reports/csv`);
-  console.log(`=======================================================`);
-});
+// Start Server if run directly (allows test suites to import or configure port)
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`=======================================================`);
+    console.log(` AegisCampus IDS Core Backend (Native Standalone)`);
+    console.log(` Port: ${PORT} | WebSocket Hub: Active`);
+    console.log(` Zero Docker Required | Storage: Native JSON Embedded`);
+    console.log(` Compliance Reporter: GET /api/reports/csv`);
+    console.log(`=======================================================`);
+  });
+}
+
+module.exports = { app, server };

@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisCampus Red Team</title>
+  <style>
+    :root {
+      --bg-root: #090d16;
+      --bg-surface: #0f1624;
+      --bg-panel: #131c2e;
+      --bg-card: #162136;
+      --bg-card-hover: #1b2842;
+      --bg-input: #0a0f1a;
+      --border: #23314d;
+      --border-strong: #344870;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.14);
+      --high: #fb923c;
+      --high-soft: rgba(251, 146, 60, 0.14);
+      --warn: #facc15;
+      --warn-soft: rgba(250, 204, 21, 0.13);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.15);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #273756; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b5280; }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* ── SLIM HEADER ──────────────────────────────────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(56, 189, 248, 0.16));
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-dot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .status-dot-pill.ok { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.38); color: #6ee7b7; }
+    .status-dot-pill.warn { background: var(--warn-soft); border-color: rgba(250, 204, 21, 0.38); color: #fde047; }
+    .status-dot-pill.bad { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.38); color: #fda4af; }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ── BUTTONS & INPUTS ─────────────────────────────────────────────────── */
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      padding: 6px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    button:hover { background: #21304f; border-color: #496496; }
+    button:active { transform: translateY(1px); }
+
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-primary:hover { background: #0ea5e9; }
+
+    .btn-danger { background: #be123c; border-color: #fb7185; color: #fff; }
+    .btn-danger:hover { background: #e11d48; }
+
+    .btn-warn { background: rgba(251, 146, 60, 0.15); border-color: rgba(251, 146, 60, 0.45); color: #fdba74; }
+    .btn-warn:hover { background: rgba(251, 146, 60, 0.25); }
+
+    .btn-success { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    .btn-success:hover { background: rgba(16, 185, 129, 0.25); }
+
+    .btn-purple { background: rgba(139, 92, 246, 0.18); border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
+    .btn-purple:hover { background: rgba(139, 92, 246, 0.28); }
+
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--text-secondary); }
+    .btn-ghost:hover { background: var(--bg-card); color: var(--text-primary); }
+    .btn-ghost.active { background: var(--accent-soft); border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; }
+
+    input[type="text"], select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 9px;
+      outline: none;
+      min-width: 0;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    /* ── COMPACT TOOLBAR ──────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(15, 22, 36, 0.72);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .switch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .switch-pill input { display: none; }
+    .switch-track {
+      width: 26px;
+      height: 14px;
+      border-radius: 99px;
+      background: #243352;
+      position: relative;
+      transition: background 0.16s ease;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: 2px;
+      left: 2px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .switch-pill.checked { border-color: rgba(16, 185, 129, 0.45); color: var(--text-primary); }
+    .switch-pill input:checked + .switch-track { background: rgba(16, 185, 129, 0.35); }
+    .switch-pill input:checked + .switch-track::after { transform: translateX(12px); background: #10b981; }
+
+    /* Preset Dropdown */
+    .preset-menu-wrap { position: relative; }
+    .preset-dropdown {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 270px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      padding: 6px;
+      z-index: 60;
+    }
+    .preset-dropdown.open { display: flex; flex-direction: column; gap: 4px; }
+    .preset-item {
+      width: 100%;
+      justify-content: flex-start;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+      white-space: normal;
+    }
+    .preset-item:hover { background: var(--bg-card-hover); border-color: var(--border); }
+    .preset-item .ptitle { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+    .preset-item .pdesc { font-size: 11px; font-weight: 400; color: var(--text-secondary); }
+
+    /* ── ADAPTIVE SPLIT WORKSPACE ────────────────────────────────────────── */
+    .workspace {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .main-pane {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Resizer Handle */
+    .split-resizer {
+      width: 5px;
+      cursor: col-resize;
+      background: var(--border);
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .split-resizer:hover, .split-resizer.dragging { background: var(--accent); }
+
+    .console-pane {
+      width: 420px;
+      min-width: 280px;
+      max-width: 65vw;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #060911;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .console-pane.collapsed { display: none; }
+    .split-resizer.hidden { display: none; }
+
+    /* Tabs + Filter */
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 16px 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 22, 36, 0.45);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: 2px solid transparent;
+      border-radius: 7px 7px 0 0;
+      color: var(--text-secondary);
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tab-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.03); }
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--bg-panel);
+      border-color: var(--border);
+      border-bottom-color: var(--accent);
+    }
+    .tab-count {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tab-btn.mobile-only { display: none; }
+
+    .search-wrap {
+      margin-bottom: 6px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 8px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-wrap input {
+      width: 200px;
+      padding-left: 26px;
+      font-family: var(--font-sans);
+    }
+
+    .tab-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px 20px 16px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── CLEAN RESPONSIVE CARDS ───────────────────────────────────────────── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 11px;
+    }
+
+    .attack-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+      min-width: 0;
+    }
+    .attack-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .sev-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .sev-CRITICAL { background: var(--danger-soft); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .sev-HIGH { background: var(--high-soft); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.35); }
+    .sev-MEDIUM { background: var(--warn-soft); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.35); }
+    .sev-LOW { background: var(--accent-soft); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+
+    .card-desc {
+      font-size: 11.8px;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-details {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    .card-details.open { display: flex; }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text-secondary);
+    }
+    .detail-cmd {
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+      color: #bae6fd;
+      word-break: break-all;
+      user-select: text;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(35, 49, 77, 0.6);
+    }
+
+    /* ── DNS EXFILTRATION TAB ─────────────────────────────────────────────── */
+    .dns-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .dns-modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 7px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .radio-card.selected {
+      background: var(--purple-soft);
+      border-color: rgba(167, 139, 250, 0.55);
+      color: #ede9fe;
+    }
+    .radio-card input { accent-color: var(--purple); }
+
+    .dns-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 9px;
+    }
+    .stat-tile {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+    .stat-tile .k { font-size: 10.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+    .stat-tile .v { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+
+    .preview-strip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #fde047;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      word-break: break-all;
+      user-select: text;
+    }
+
+    /* ── RULES TAB ────────────────────────────────────────────────────────── */
+    .rules-pre {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #bae6fd;
+      overflow: auto;
+      max-height: calc(100vh - 245px);
+      white-space: pre;
+      margin: 0;
+      user-select: text;
+    }
+
+    /* ── CONSOLE PANEL ────────────────────────────────────────────────────── */
+    .console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .console-filters {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 99px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .filter-chip.active {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+    }
+
+    .console-tools {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .console-tools input {
+      width: 125px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-family: var(--font-sans);
+    }
+
+    .console-stream {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      user-select: text;
+    }
+
+    .log-line {
+      padding: 2px 6px;
+      border-radius: 4px;
+      border-left: 2px solid transparent;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .log-line:hover { background: rgba(255, 255, 255, 0.03); }
+    .log-ts { color: var(--text-muted); margin-right: 4px; }
+    .log-INFO { color: #cbd5e1; }
+    .log-SUCCESS { color: #34d399; border-left-color: #10b981; }
+    .log-ATTACK { color: #fb7185; font-weight: 600; border-left-color: #f43f5e; }
+    .log-WARN { color: #fbbf24; border-left-color: #f59e0b; }
+    .log-ERROR { color: #f87171; font-weight: 700; border-left-color: #ef4444; background: rgba(239, 68, 68, 0.06); }
+    .log-NMAP { color: #7dd3fc; }
+    .log-CMD { color: #60a5fa; font-weight: 600; }
+
+    /* Mobile / Narrow embedded console view */
+    .mobile-console-host {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #060911;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    /* ── SETTINGS MODAL ───────────────────────────────────────────────────── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .setting-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    /* ── NARROW / NON-MAXIMIZED BREAKPOINT ────────────────────────────────── */
+    @media (max-width: 940px) {
+      .console-pane, .split-resizer { display: none !important; }
+      .tab-btn.mobile-only { display: inline-flex; }
+      #toggleConsoleDesktopBtn { display: none; }
+      .search-wrap input { width: 155px; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 12px; }
+      .toolbar { padding: 8px 12px; }
+      .tab-bar { padding: 8px 12px 0 12px; }
+      .tab-body { padding: 12px; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .status-dot-pill span.hide-xs { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SLIM HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9.5 12 1.8 1.8L15 10" stroke="#38bdf8"/>
+          </svg>
+        </div>
+        <div class="brand-title">AegisCampus Red Team</div>
+      </div>
+
+      <div class="header-right">
+        <div class="status-dot-pill" id="nmapPill" title="Checking Nmap installation...">
+          <span class="dot"></span>
+          <span id="nmapPillText">Nmap</span>
+        </div>
+        <div class="status-dot-pill" id="agentPill" title="Single-System Edge Agent sensor bridge">
+          <span class="dot"></span>
+          <span id="agentPillText">Edge Agent</span>
+        </div>
+        <div class="status-dot-pill" id="backendPill" title="SOC Hub Backend API status">
+          <span class="dot"></span>
+          <span id="backendPillText">SOC Hub</span>
+        </div>
+
+        <button class="btn-ghost btn-sm" onclick="openSettings()" title="Configure Backend URL, Routing &amp; Diagnostics">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.82 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          Settings
+        </button>
+        <button class="btn-ghost btn-sm" onclick="shutdownApp()" title="Exit application">Exit</button>
+      </div>
+    </header>
+
+    <!-- COMPACT TARGET & ACTION TOOLBAR -->
+    <section class="toolbar">
+      <div class="toolbar-group">
+        <span class="lbl">Target</span>
+        <input type="text" id="targetIpInput" style="width: 132px;" />
+        <button class="btn-ghost btn-xs" onclick="setTargetLocal()">Local</button>
+        <button class="btn-ghost btn-xs" onclick="setTargetLoopback()">127.0.0.1</button>
+
+        <label class="switch-pill checked" id="pillAgent" title="Route attack traffic through Edge Agent (1-PC mode)">
+          <input type="checkbox" id="routeAgentCheck" checked onchange="syncSettings()" />
+          <span class="switch-track"></span>
+          1-PC Edge Agent
+        </label>
+      </div>
+
+      <div class="toolbar-group">
+        <div class="preset-menu-wrap">
+          <button class="btn-primary btn-sm" onclick="togglePresetMenu(event)">
+            Presets
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="preset-dropdown" id="presetMenu">
+            <button class="preset-item" onclick="runPreset('demo_suite')">
+              <span class="ptitle">Quick Demo Suite</span>
+              <span class="pdesc">SYN Recon + SYN Flood + DNS Exfiltration</span>
+            </button>
+            <button class="preset-item" onclick="runPreset('evasion_trio')">
+              <span class="ptitle">Firewall Evasion Trio</span>
+              <span class="pdesc">XMAS + NULL + FIN Stealth Scans</span>
+            </button>
+            <button class="preset-item" onclick="runPreset('brute_dos')">
+              <span class="ptitle">Brute Force &amp; Flood</span>
+              <span class="pdesc">SSH Brute Force + UDP Flood + ICMP Flood</span>
+            </button>
+            <button class="preset-item" onclick="runPreset('all_scans')">
+              <span class="ptitle" style="color:#fda4af;">Full Audit (All 17 Scans)</span>
+              <span class="pdesc">Run every Nmap &amp; vulnerability probe sequentially</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-danger btn-sm" onclick="stopAll()">Stop</button>
+        <button class="btn-ghost btn-sm active" id="toggleConsoleDesktopBtn" onclick="toggleDesktopConsole()">Console</button>
+      </div>
+    </section>
+
+    <!-- MAIN ADAPTIVE WORKSPACE -->
+    <main class="workspace">
+      <section class="main-pane">
+        <div class="tab-bar">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="scans" onclick="switchTab('scans', this)">
+              Scans <span class="tab-count" id="countScans">0</span>
+            </button>
+            <button class="tab-btn" data-tab="vectors" onclick="switchTab('vectors', this)">
+              Traffic &amp; Floods <span class="tab-count" id="countVectors">0</span>
+            </button>
+            <button class="tab-btn" data-tab="dns" onclick="switchTab('dns', this)">
+              DNS Exfil
+            </button>
+            <button class="tab-btn" data-tab="rules" onclick="switchTab('rules', this)">
+              Rules
+            </button>
+            <button class="tab-btn mobile-only" data-tab="console" onclick="switchTab('console', this)">
+              Console <span class="tab-count" id="mobileLogBadge">0</span>
+            </button>
+          </div>
+
+          <div class="search-wrap" id="searchBoxWrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="filterInput" placeholder="Filter attacks..." oninput="renderCards()" />
+          </div>
+        </div>
+
+        <div class="tab-body">
+          <div id="tab-scans" class="tab-panel active">
+            <div class="cards-grid" id="scansGrid"></div>
+          </div>
+
+          <div id="tab-vectors" class="tab-panel">
+            <div class="cards-grid" id="vectorsGrid"></div>
+          </div>
+
+          <div id="tab-dns" class="tab-panel">
+            <div class="dns-box">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:14px; font-weight:700;">DNS Exfiltration &amp; Tunneling Simulator</div>
+                  <div style="font-size:12px; color:var(--text-secondary);">Transmit high-entropy encoded subdomains to test anomaly &amp; whitelist filtering.</div>
+                </div>
+                <span class="status-dot-pill" id="dnsDomainSummary" title="Change C2 domain in Settings">C2: darktunnel.exfil-corp.io</span>
+              </div>
+
+              <div class="dns-modes" id="dnsModeGroup">
+                <label class="radio-card selected">
+                  <input type="radio" name="dnsMode" value="Credit Card Numbers (1000 PANs)" checked onchange="selectDnsMode(this)" />
+                  <span>Credit Card Dump</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="dnsMode" value="Shadow Hashes / User Credentials" onchange="selectDnsMode(this)" />
+                  <span>User Credentials</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="dnsMode" value="Confidential Source Code Chunks" onchange="selectDnsMode(this)" />
+                  <span>Source Code Keys</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="dnsMode" value="High-Entropy AES-256 Encrypted Stream" onchange="selectDnsMode(this)" />
+                  <span>AES-256 Binary Stream</span>
+                </label>
+              </div>
+
+              <div class="dns-stats">
+                <div class="stat-tile">
+                  <div class="k">Shannon Entropy</div>
+                  <div class="v" id="dnsMetricEntropy">--</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="k">Anomaly Score</div>
+                  <div class="v" id="dnsMetricScore">--</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="k">Detection Threshold</div>
+                  <div class="v" style="color:var(--text-secondary);">&ge; 0.54</div>
+                </div>
+              </div>
+
+              <div class="preview-strip" id="dnsPreviewBox">Ready to synthesize &amp; transmit a wire DNS query.</div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-purple" onclick="fireDnsExfil()">Emit Exfil Query</button>
+                <button class="btn-danger" onclick="fireDnsStream()">Stream 10x Chunks</button>
+                <button class="btn-success" onclick="fireDnsBenign()">Send Benign Whitelisted</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-rules" class="tab-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <span style="font-size:12px; color:var(--text-secondary);" id="rulesMetaText">rules.json</span>
+              <button class="btn-primary btn-sm" onclick="reloadRules()">Reload rules.json</button>
+            </div>
+            <pre class="rules-pre" id="rulesJsonPre">{}</pre>
+          </div>
+
+          <!-- Narrow-viewport Console Tab Host -->
+          <div id="tab-console" class="tab-panel" style="height:100%;">
+            <div class="mobile-console-host" id="mobileConsoleSlot"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAGGABLE SPLIT DIVIDER -->
+      <div class="split-resizer" id="splitResizer" title="Drag to resize Console panel"></div>
+
+      <!-- SIDE DIAGNOSTIC CONSOLE (WIDE DESKTOP) -->
+      <aside class="console-pane" id="desktopConsolePane">
+        <div id="consoleWidget" style="display:flex; flex-direction:column; height:100%; min-height:0;">
+          <div class="console-header">
+            <div class="console-filters">
+              <button class="filter-chip active" data-lvl="ALL" onclick="setLogFilter('ALL', this)">All</button>
+              <button class="filter-chip" data-lvl="ATTACK" onclick="setLogFilter('ATTACK', this)">Attacks</button>
+              <button class="filter-chip" data-lvl="NMAP" onclick="setLogFilter('NMAP', this)">Nmap</button>
+              <button class="filter-chip" data-lvl="ERROR" onclick="setLogFilter('ERROR', this)">Errors</button>
+            </div>
+            <div class="console-tools">
+              <input type="text" id="logSearchInput" placeholder="Search logs..." oninput="renderLogs()" />
+              <button class="btn-ghost btn-xs" id="copyLogBtn" onclick="copyLogs()">Copy</button>
+              <button class="btn-ghost btn-xs" onclick="clearLogs()">Clear</button>
+            </div>
+          </div>
+          <div class="console-stream" id="consoleStream"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal" onclick="if (event.target === this) closeSettings();">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Simulator Settings</span>
+        <button class="btn-ghost btn-xs" onclick="closeSettings()">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <span class="lbl">SOC Hub Backend URL</span>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="backendUrlInput" style="flex:1;" onchange="syncSettings()" />
+            <button class="btn-primary btn-sm" onclick="testBackend()">Test</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="lbl">DNS Exfiltration Authoritative Domain</span>
+          <input type="text" id="exfilDomainInput" value="darktunnel.exfil-corp.io" onchange="syncSettings()" />
+        </div>
+
+        <div class="setting-inline">
+          <div>
+            <div style="font-weight:600; font-size:12.5px;">Real Socket Probes</div>
+            <div style="font-size:11px; color:var(--text-secondary);">Emit real TCP/UDP wire packets alongside telemetry</div>
+          </div>
+          <label class="switch-pill checked" id="pillWire">
+            <input type="checkbox" id="emitWireCheck" checked onchange="syncSettings()" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="setting-inline">
+          <div>
+            <div style="font-weight:600; font-size:12.5px;">Rotate Lab Source IPs</div>
+            <div style="font-size:11px; color:var(--text-secondary);">Simulate varied attacker IPs in single-laptop demos</div>
+          </div>
+          <label class="switch-pill checked" id="pillRotate">
+            <input type="checkbox" id="rotateSrcCheck" checked onchange="syncSettings()" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="setting-inline">
+          <div>
+            <div style="font-weight:600; font-size:12.5px;">Environment &amp; Rules</div>
+            <div style="font-size:11px; color:var(--text-secondary);" id="settingsNmapInfo">Checking Nmap...</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-ghost btn-xs" onclick="recheckNmap()">Re-check Nmap</button>
+            <button class="btn-ghost btn-xs" id="downloadNmapBtn" style="display:none;" onclick="window.open('https://nmap.org/download.html','_blank')">Get Nmap</button>
+            <button class="btn-ghost btn-xs" onclick="reloadRules()">Reload Rules</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = null;
+    let allLogs = [];
+    let lastLogId = 0;
+    let logLevelFilter = "ALL";
+    let desktopConsoleVisible = true;
+    const expandedDetails = new Set();
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    /* ── Responsive Console Host Relocation ─────────────────────────────── */
+    function syncConsoleHost() {
+      const narrow = window.innerWidth <= 940;
+      const widget = document.getElementById("consoleWidget");
+      const desktopPane = document.getElementById("desktopConsolePane");
+      const mobileSlot = document.getElementById("mobileConsoleSlot");
+
+      if (narrow && widget.parentElement !== mobileSlot) {
+        mobileSlot.appendChild(widget);
+      } else if (!narrow && widget.parentElement !== desktopPane) {
+        desktopPane.appendChild(widget);
+        const activeConsoleTab = document.querySelector('.tab-btn[data-tab="console"].active');
+        if (activeConsoleTab) {
+          switchTab("scans", document.querySelector('.tab-btn[data-tab="scans"]'));
+        }
+      }
+    }
+
+    function toggleDesktopConsole() {
+      desktopConsoleVisible = !desktopConsoleVisible;
+      document.getElementById("desktopConsolePane").classList.toggle("collapsed", !desktopConsoleVisible);
+      document.getElementById("splitResizer").classList.toggle("hidden", !desktopConsoleVisible);
+      document.getElementById("toggleConsoleDesktopBtn").classList.toggle("active", desktopConsoleVisible);
+    }
+
+    /* ── Draggable Split Resizer ────────────────────────────────────────── */
+    (function initResizer() {
+      const resizer = document.getElementById("splitResizer");
+      const consolePane = document.getElementById("desktopConsolePane");
+      const savedWidth = localStorage.getItem("aegis_console_width");
+      if (savedWidth) consolePane.style.width = `${savedWidth}px`;
+
+      let dragging = false;
+      resizer.addEventListener("mousedown", (e) => {
+        dragging = true;
+        resizer.classList.add("dragging");
+        e.preventDefault();
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        const maxW = Math.floor(window.innerWidth * 0.62);
+        const newW = Math.max(260, Math.min(maxW, window.innerWidth - e.clientX));
+        consolePane.style.width = `${newW}px`;
+      });
+      window.addEventListener("mouseup", () => {
+        if (!dragging) return;
+        dragging = false;
+        resizer.classList.remove("dragging");
+        localStorage.setItem("aegis_console_width", parseInt(consolePane.style.width || "420", 10));
+      });
+    })();
+
+    /* ── Settings & Toggles ─────────────────────────────────────────────── */
+    function updateSwitchVisuals() {
+      document.getElementById("pillAgent").classList.toggle("checked", document.getElementById("routeAgentCheck").checked);
+      document.getElementById("pillWire").classList.toggle("checked", document.getElementById("emitWireCheck").checked);
+      document.getElementById("pillRotate").classList.toggle("checked", document.getElementById("rotateSrcCheck").checked);
+    }
+
+    async function syncSettings() {
+      updateSwitchVisuals();
+      const payload = {
+        target_ip: document.getElementById("targetIpInput").value.trim(),
+        backend_url: document.getElementById("backendUrlInput").value.trim(),
+        exfil_domain: document.getElementById("exfilDomainInput").value.trim(),
+        emit_wire_probes: document.getElementById("emitWireCheck").checked,
+        route_via_edge_agent: document.getElementById("routeAgentCheck").checked,
+        rotate_src_ip: document.getElementById("rotateSrcCheck").checked,
+      };
+      const res = await api("/api/settings", "POST", payload);
+      if (res.state) applyState(res.state, false);
+    }
+
+    function setTargetLocal() {
+      if (!state) return;
+      document.getElementById("targetIpInput").value = state.local_ip;
+      syncSettings();
+    }
+
+    function setTargetLoopback() {
+      document.getElementById("targetIpInput").value = "127.0.0.1";
+      syncSettings();
+    }
+
+    function openSettings() { document.getElementById("settingsModal").classList.add("open"); }
+    function closeSettings() { document.getElementById("settingsModal").classList.remove("open"); }
+
+    function togglePresetMenu(ev) {
+      ev.stopPropagation();
+      document.getElementById("presetMenu").classList.toggle("open");
+    }
+    window.addEventListener("click", () => document.getElementById("presetMenu").classList.remove("open"));
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSettings(); });
+
+    /* ── State Rendering ────────────────────────────────────────────────── */
+    function applyState(s, overwriteInputs = true) {
+      state = s;
+      if (overwriteInputs) {
+        document.getElementById("targetIpInput").value = s.target_ip || s.local_ip || "127.0.0.1";
+        document.getElementById("backendUrlInput").value = s.backend_url || "http://localhost:3001";
+        document.getElementById("exfilDomainInput").value = s.exfil_domain || "darktunnel.exfil-corp.io";
+        document.getElementById("emitWireCheck").checked = !!s.emit_wire_probes;
+        document.getElementById("routeAgentCheck").checked = !!s.route_via_edge_agent;
+        document.getElementById("rotateSrcCheck").checked = !!s.rotate_src_ip;
+        updateSwitchVisuals();
+      }
+
+      document.getElementById("dnsDomainSummary").textContent = `C2: ${s.exfil_domain || "darktunnel.exfil-corp.io"}`;
+
+      // Header concise status dots
+      const nmapPill = document.getElementById("nmapPill");
+      const dlBtn = document.getElementById("downloadNmapBtn");
+      if (s.nmap_installed) {
+        nmapPill.className = "status-dot-pill ok";
+        nmapPill.title = `${s.nmap_version_full} (${s.nmap_path})`;
+        document.getElementById("nmapPillText").textContent = "Nmap";
+        document.getElementById("settingsNmapInfo").textContent = `Detected: ${s.nmap_version}`;
+        dlBtn.style.display = "none";
+      } else {
+        nmapPill.className = "status-dot-pill warn";
+        nmapPill.title = "Nmap not found in PATH — running in simulated probe mode";
+        document.getElementById("nmapPillText").textContent = "Nmap Missing";
+        document.getElementById("settingsNmapInfo").textContent = "Nmap missing from PATH (simulated probe fallback active)";
+        dlBtn.style.display = "inline-flex";
+      }
+
+      updateAgentPill(s.route_via_edge_agent, s.edge_agent_online, s.agent_sensor_port);
+
+      const backendPill = document.getElementById("backendPill");
+      if (s.backend_online === true) {
+        backendPill.className = "status-dot-pill ok";
+        backendPill.title = `Connected to ${s.backend_url}`;
+      } else if (s.backend_online === false) {
+        backendPill.className = "status-dot-pill bad";
+        backendPill.title = `Unreachable at ${s.backend_url}`;
+      } else {
+        backendPill.className = "status-dot-pill";
+        backendPill.title = `Target hub: ${s.backend_url} (click Settings -> Test)`;
+      }
+
+      document.getElementById("countScans").textContent = s.scan_profiles.length;
+      document.getElementById("countVectors").textContent = s.traffic_vectors.length;
+      document.getElementById("rulesMetaText").textContent = `${s.rules_path} (${s.scan_profiles.length} scans, ${s.traffic_vectors.length} vectors)`;
+      document.getElementById("rulesJsonPre").textContent = s.rules_pretty || "{}";
+
+      if (s.last_dns_preview) document.getElementById("dnsPreviewBox").textContent = s.last_dns_preview;
+      if (s.last_dns_entropy != null) document.getElementById("dnsMetricEntropy").textContent = `${s.last_dns_entropy} bits`;
+      if (s.last_dns_score != null) document.getElementById("dnsMetricScore").textContent = `${s.last_dns_score}`;
+
+      renderCards();
+    }
+
+    function updateAgentPill(routed, online, port) {
+      const agentPill = document.getElementById("agentPill");
+      if (routed && online) {
+        agentPill.className = "status-dot-pill ok";
+        agentPill.title = `Routing probes through local Edge Agent (127.0.0.1:${port})`;
+      } else if (routed) {
+        agentPill.className = "status-dot-pill warn";
+        agentPill.title = `Edge Agent bridge standby on 127.0.0.1:${port}`;
+      } else {
+        agentPill.className = "status-dot-pill";
+        agentPill.title = "Direct 2-System mode (Edge Agent bridge bypassed)";
+      }
+    }
+
+    function toggleDetails(cardId) {
+      if (expandedDetails.has(cardId)) expandedDetails.delete(cardId);
+      else expandedDetails.add(cardId);
+      renderCards();
+    }
+
+    function renderCards() {
+      if (!state) return;
+      const q = (document.getElementById("filterInput").value || "").trim().toLowerCase();
+      const target = document.getElementById("targetIpInput").value.trim() || state.local_ip;
+
+      const scans = state.scan_profiles.filter((p) =>
+        !q || `${p.key} ${p.name} ${p.description} ${p.mitre} ${p.severity}`.toLowerCase().includes(q)
+      );
+      document.getElementById("scansGrid").innerHTML = scans.map((p) => {
+        const cid = `scan_${p.key}`;
+        const open = expandedDetails.has(cid);
+        return `
+          <article class="attack-card">
+            <div>
+              <div class="card-head">
+                <div class="card-title">${esc(p.name)}</div>
+                <span class="sev-pill sev-${esc(p.severity)}">${esc(p.severity)}</span>
+              </div>
+              <div class="card-desc" title="${esc(p.description)}">${esc(p.description)}</div>
+            </div>
+            <div class="card-details ${open ? "open" : ""}">
+              <div class="detail-row"><span>MITRE</span><span style="color:#c4b5fd; font-family:var(--font-mono);">${esc(p.mitre)}</span></div>
+              <div class="detail-cmd">${esc(p.command_preview.replace("{target}", target))}</div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-danger btn-xs" style="flex:1;" onclick="runScan('${esc(p.key)}')">Run</button>
+              <button class="btn-warn btn-xs" onclick="runScanBurst('${esc(p.key)}')">Burst &times;3</button>
+              <button class="btn-ghost btn-xs" onclick="toggleDetails('${cid}')">${open ? "Hide" : "Details"}</button>
+            </div>
+          </article>
+        `;
+      }).join("") || `<div style="color:var(--text-muted); padding:16px;">No scans match "${esc(q)}".</div>`;
+
+      const vectors = state.traffic_vectors.filter((v) =>
+        !q || `${v.key} ${v.name} ${v.description} ${v.mitre} ${v.severity}`.toLowerCase().includes(q)
+      );
+      document.getElementById("vectorsGrid").innerHTML = vectors.map((v) => {
+        const cid = `vec_${v.key}`;
+        const open = expandedDetails.has(cid);
+        return `
+          <article class="attack-card">
+            <div>
+              <div class="card-head">
+                <div class="card-title">${esc(v.name)}</div>
+                <span class="sev-pill sev-${esc(v.severity)}">${esc(v.severity)}</span>
+              </div>
+              <div class="card-desc" title="${esc(v.description)}">${esc(v.description)}</div>
+            </div>
+            <div class="card-details ${open ? "open" : ""}">
+              <div class="detail-row"><span>MITRE</span><span style="color:#c4b5fd; font-family:var(--font-mono);">${esc(v.mitre)}</span></div>
+              <div class="detail-row"><span>Target Port</span><span style="font-family:var(--font-mono);">${esc(v.default_port)}</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-warn btn-xs" style="flex:1;" onclick="runVector('${esc(v.key)}')">Trigger</button>
+              <button class="btn-danger btn-xs" onclick="runVectorBurst('${esc(v.key)}')">Flood &times;5</button>
+              <button class="btn-ghost btn-xs" onclick="toggleDetails('${cid}')">${open ? "Hide" : "Details"}</button>
+            </div>
+          </article>
+        `;
+      }).join("") || `<div style="color:var(--text-muted); padding:16px;">No vectors match "${esc(q)}".</div>`;
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${tabId}`).classList.add("active");
+      const showSearch = tabId === "scans" || tabId === "vectors";
+      document.getElementById("searchBoxWrap").style.display = showSearch ? "flex" : "none";
+      if (tabId === "console") {
+        const box = document.getElementById("consoleStream");
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function selectDnsMode(radio) {
+      document.querySelectorAll("#dnsModeGroup .radio-card").forEach((c) => c.classList.remove("selected"));
+      radio.closest(".radio-card").classList.add("selected");
+    }
+
+    function selectedDnsMode() {
+      const checked = document.querySelector('input[name="dnsMode"]:checked');
+      return checked ? checked.value : "Credit Card Numbers (1000 PANs)";
+    }
+
+    /* ── Logs Filtering, Search, Copy ───────────────────────────────────── */
+    function setLogFilter(lvl, btn) {
+      logLevelFilter = lvl;
+      document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderLogs();
+    }
+
+    function filteredLogs() {
+      const q = (document.getElementById("logSearchInput").value || "").trim().toLowerCase();
+      return allLogs.filter((e) => {
+        if (logLevelFilter === "ATTACK" && e.level !== "ATTACK" && e.level !== "SUCCESS") return false;
+        if (logLevelFilter === "NMAP" && e.level !== "NMAP" && e.level !== "CMD") return false;
+        if (logLevelFilter === "ERROR" && e.level !== "ERROR" && e.level !== "WARN") return false;
+        if (q && !e.msg.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("consoleStream");
+      const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      const entries = filteredLogs();
+      box.innerHTML = entries.map((e) =>
+        `<div class="log-line log-${esc(e.level || "INFO")}"><span class="log-ts">[${esc(e.ts)}]</span>${esc(e.msg)}</div>`
+      ).join("");
+      document.getElementById("mobileLogBadge").textContent = allLogs.length;
+      if (nearBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    function appendIncomingLogs(entries) {
+      if (!entries || !entries.length) return;
+      for (const e of entries) {
+        lastLogId = Math.max(lastLogId, e.id);
+        allLogs.push(e);
+      }
+      if (allLogs.length > 800) allLogs = allLogs.slice(-800);
+      renderLogs();
+    }
+
+    async function copyLogs() {
+      const text = filteredLogs().map((e) => `[${e.ts}] ${e.msg}`).join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById("copyLogBtn");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+      } catch (_e) {}
+    }
+
+    async function clearLogs() {
+      await api("/api/logs/clear", "POST", {});
+      allLogs = [];
+      renderLogs();
+    }
+
+    /* ── Polling & Actions ──────────────────────────────────────────────── */
+    async function pollUpdates() {
+      try {
+        const res = await api(`/api/poll?since=${lastLogId}`);
+        if (res.logs && res.logs.length) appendIncomingLogs(res.logs);
+        if (res.status) {
+          updateAgentPill(res.status.route_via_edge_agent, res.status.edge_agent_online, res.status.agent_sensor_port);
+          if (res.status.last_dns_preview) document.getElementById("dnsPreviewBox").textContent = res.status.last_dns_preview;
+          if (res.status.last_dns_entropy != null) document.getElementById("dnsMetricEntropy").textContent = `${res.status.last_dns_entropy} bits`;
+          if (res.status.last_dns_score != null) document.getElementById("dnsMetricScore").textContent = `${res.status.last_dns_score}`;
+        }
+      } catch (_e) {}
+    }
+
+    async function runScan(key) { await syncSettings(); await api("/api/scan", "POST", { key, burst: 1 }); }
+    async function runScanBurst(key) { await syncSettings(); await api("/api/scan", "POST", { key, burst: 3 }); }
+    async function runVector(key) { await syncSettings(); await api("/api/vector", "POST", { key, burst: 1 }); }
+    async function runVectorBurst(key) { await syncSettings(); await api("/api/vector", "POST", { key, burst: 5 }); }
+    async function runPreset(id) {
+      document.getElementById("presetMenu").classList.remove("open");
+      await syncSettings();
+      await api("/api/preset", "POST", { id });
+    }
+    async function fireDnsExfil() { await syncSettings(); await api("/api/dns/exfil", "POST", { mode: selectedDnsMode(), count: 1 }); }
+    async function fireDnsStream() { await syncSettings(); await api("/api/dns/exfil", "POST", { mode: selectedDnsMode(), count: 10 }); }
+    async function fireDnsBenign() { await syncSettings(); await api("/api/dns/benign", "POST", {}); }
+    async function stopAll() { await api("/api/stop", "POST", {}); }
+    async function recheckNmap() {
+      const res = await api("/api/check-nmap", "POST", {});
+      if (res.state) applyState(res.state, false);
+    }
+    async function testBackend() {
+      await syncSettings();
+      const res = await api("/api/test-backend", "POST", {});
+      if (res.state) applyState(res.state, false);
+    }
+    async function reloadRules() {
+      const res = await api("/api/reload-rules", "POST", {});
+      if (res.state) applyState(res.state, false);
+    }
+    async function shutdownApp() {
+      try { await api("/api/shutdown", "POST", {}); } catch (_e) {}
+      window.close();
+    }
+
+    async function boot() {
+      syncConsoleHost();
+      window.addEventListener("resize", syncConsoleHost);
+      const res = await api("/api/state");
+      applyState(res.state, true);
+      if (res.logs) appendIncomingLogs(res.logs);
+      setInterval(pollUpdates, 350);
+    }
+
+    document.getElementById("targetIpInput").addEventListener("change", syncSettings);
+    boot();
+  </script>
+</body>
+</html>
