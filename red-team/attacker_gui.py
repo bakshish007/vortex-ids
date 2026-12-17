@@ -22,6 +22,7 @@ import argparse
 import base64
 import ctypes
 import http.server
+import importlib
 import json
 import math
 import os
@@ -987,7 +988,7 @@ class RedTeamEngine:
 # ─────────────────────────────────────────────────────────────────────────────
 class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    allow_reuse_address = (sys.platform != "win32")
 
 
 def create_http_server(engine: RedTeamEngine, shutdown_event: threading.Event, port: int = 0):
@@ -1229,8 +1230,18 @@ def run_dpi_aware_tk_fallback(engine: RedTeamEngine, url: str):
 _RETAINED_ICONS = []
 
 
-def apply_win32_window_icon_async(ico_path: str, title_match: str):
-    """Apply pixel-matched HiDPI .ico to the desktop app HWND on Windows."""
+def set_process_app_user_model_id(app_id: str):
+    """Assign a unique Windows AppUserModelID so Taskbar separates GUI from python.exe."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+    except Exception:
+        pass
+
+
+def apply_win32_window_icon_async(ico_path: str, title_match: str, win_ref=None):
+    """Apply pixel-matched HiDPI .ico (class + window icons + dark titlebar) on Windows."""
     if sys.platform != "win32" or not os.path.isfile(ico_path):
         return
 
@@ -1242,11 +1253,14 @@ def apply_win32_window_icon_async(ico_path: str, title_match: str):
         u32.LoadImageW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
         u32.SendMessageW.restype = ctypes.c_ssize_t
         u32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p]
+        u32.SetClassLongPtrW.restype = ctypes.c_void_p
+        u32.SetClassLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
         u32.IsWindowVisible.argtypes = [ctypes.c_void_p]
         u32.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
 
         WM_SETICON = 0x0080
         ICON_SMALL, ICON_BIG = 0, 1
+        GCLP_HICON, GCLP_HICONSM = -14, -34
         IMAGE_ICON, LR_LOADFROMFILE = 1, 0x0010
 
         sm_px = max(16, u32.GetSystemMetrics(49))  # SM_CXSMICON (24 at 150% DPI)
@@ -1258,6 +1272,33 @@ def apply_win32_window_icon_async(ico_path: str, title_match: str):
             return
         _RETAINED_ICONS.extend([h for h in (h_sm, h_lg) if h])
 
+        def stamp_hwnd(hwnd: int):
+            if h_sm:
+                u32.SetClassLongPtrW(hwnd, GCLP_HICONSM, h_sm)
+                u32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, h_sm)
+            if h_lg:
+                u32.SetClassLongPtrW(hwnd, GCLP_HICON, h_lg)
+                u32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, h_lg)
+            try:
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    ctypes.c_void_p(hwnd), 20, ctypes.byref(ctypes.c_int(1)), 4
+                )
+            except Exception:
+                pass
+
+        if win_ref is not None:
+            for _ in range(30):
+                try:
+                    native = getattr(win_ref, "native", None)
+                    if native is not None:
+                        hwnd = int(native.Handle.ToInt64())
+                        if hwnd:
+                            stamp_hwnd(hwnd)
+                            return
+                except Exception:
+                    pass
+                time.sleep(0.15)
+
         WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
         hits = 0
 
@@ -1268,22 +1309,11 @@ def apply_win32_window_icon_async(ico_path: str, title_match: str):
             buf = ctypes.create_unicode_buffer(512)
             u32.GetWindowTextW(hwnd, buf, 512)
             if title_match.lower() in buf.value.lower():
-                if h_sm:
-                    u32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, h_sm)
-                if h_lg:
-                    u32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, h_lg)
-                try:
-                    # Windows 10/11 Immersive Dark Title Bar (DWMWA_USE_IMMUTABLE_DARK_MODE = 20)
-                    ctypes.windll.dwmapi.DwmSetWindowAttribute(
-                        ctypes.c_void_p(hwnd), 20, ctypes.byref(ctypes.c_int(1)), 4
-                    )
-                except Exception:
-                    pass
+                stamp_hwnd(hwnd)
                 hits += 1
             return True
 
         cb = WNDENUMPROC(enum_cb)
-        # Re-apply a few times so Chromium's post-load favicon pass cannot overwrite it
         for _ in range(25):
             u32.EnumWindows(cb, 0)
             if hits >= 5:
@@ -1326,10 +1356,11 @@ def run_pywebview_console(
 ) -> bool:
     """Host the UI inside a native Edge WebView2 desktop window with in-app exit modal."""
     try:
-        import webview
+        webview = importlib.import_module("webview")
     except Exception:
         return False
 
+    set_process_app_user_model_id("AegisCampus.IDS.RedTeamConsole")
     enable_windows_dpi_awareness()
 
     win_holder = [None]
@@ -1338,7 +1369,6 @@ def run_pywebview_console(
     class DesktopApi:
         def confirm_exit(self):
             confirmed[0] = True
-            shutdown_event.set()
             if win_holder[0] is not None:
                 try:
                     win_holder[0].destroy()
@@ -1369,14 +1399,18 @@ def run_pywebview_console(
         return False
 
     def on_started():
-        apply_win32_window_icon_async(ico_path, title)
+        apply_win32_window_icon_async(ico_path, title, win_ref=win)
         if shutdown_event.is_set():
             try:
                 win.destroy()
             except Exception:
                 pass
 
+    def on_shown():
+        apply_win32_window_icon_async(ico_path, title, win_ref=win)
+
     win.events.closing += on_closing
+    win.events.shown += on_shown
     webview.start(
         on_started,
         gui="edgechromium",
@@ -1385,17 +1419,26 @@ def run_pywebview_console(
     return True
 
 
+DEFAULT_UI_PORT = 3002
+
+
 def main():
     parser = argparse.ArgumentParser(description="AegisCampus IDS Red Team Simulator")
     parser.add_argument("--two-system", action="store_true", help="Disable default Single-PC Edge Agent routing")
     parser.add_argument("--classic-tk", action="store_true", help="Force Per-Monitor DPI-Aware Tkinter fallback UI")
     parser.add_argument("--no-confirm-exit", action="store_true", help="Close immediately without exit confirmation prompt")
-    parser.add_argument("--port", type=int, default=0, help="Local UI HTTP port (0 = ephemeral)")
+    parser.add_argument("--stop-on-close", action="store_true", help="Stop local Red Team web server when desktop GUI closes")
+    parser.add_argument("--port", type=int, default=DEFAULT_UI_PORT, help=f"Local UI HTTP port (default: {DEFAULT_UI_PORT}, 0 = ephemeral)")
     args, _unknown = parser.parse_known_args()
 
     engine = RedTeamEngine(single_system_default=not args.two_system)
     shutdown_event = threading.Event()
-    server = create_http_server(engine, shutdown_event, port=args.port)
+    try:
+        server = create_http_server(engine, shutdown_event, port=args.port)
+    except OSError:
+        if args.port == 0:
+            raise
+        server = create_http_server(engine, shutdown_event, port=0)
     actual_port = server.server_address[1]
     url = f"http://127.0.0.1:{actual_port}/"
 
@@ -1449,7 +1492,7 @@ def main():
                         break
                     if args.no_confirm_exit or confirm_exit_dialog(
                         "Confirm Exit — AEGIS // RED TEAM CONSOLE",
-                        "Are you sure you want to exit AEGIS // RED TEAM CONSOLE?",
+                        "Are you sure you want to close the desktop window? (Web console stays active in browser)",
                     ):
                         break
             else:
@@ -1457,6 +1500,11 @@ def main():
                 webbrowser.open(url)
                 while not shutdown_event.is_set():
                     time.sleep(0.3)
+
+        if not args.stop_on_close and not shutdown_event.is_set():
+            print(f"[*] GUI window closed. Red Team Web Console stays active at {url} — press Ctrl+C to stop server.")
+            while not shutdown_event.is_set():
+                time.sleep(0.3)
     except KeyboardInterrupt:
         pass
     finally:

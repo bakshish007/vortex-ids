@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS // BACKEND API HUB</title>
+  <link rel="icon" type="image/svg+xml" href="/hub-icon.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="256x256" href="/hub-icon.png?v=4" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=4" />
+  <style>
+    :root {
+      --bg-root: #09090b;
+      --bg-panel: rgba(24, 24, 27, 0.45);
+      --bg-card: rgba(24, 24, 27, 0.35);
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text-primary: #f4f4f5;
+      --text-secondary: #d4d4d8;
+      --text-muted: #71717a;
+      --emerald: #34d399;
+      --emerald-bg: rgba(2, 44, 34, 0.55);
+      --emerald-border: #065f46;
+      --cyan: #22d3ee;
+      --cyan-bg: rgba(8, 51, 68, 0.55);
+      --cyan-border: #155e75;
+      --red: #f87171;
+      --red-bg: rgba(69, 10, 10, 0.7);
+      --red-border: #991b1b;
+      --amber: #fbbf24;
+      --amber-bg: rgba(69, 26, 3, 0.65);
+      --amber-border: #b45309;
+      --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-root);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: rgba(8, 51, 68, 0.8); color: #ffffff; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    .shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--bg-root);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      padding: 2px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-primary);
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+    }
+    .pill.ok { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
+    .pill.bad { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: currentColor;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+    a.nav-btn, button {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border: 1px solid var(--border-strong);
+      background: #18181b;
+      color: var(--text-secondary);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    a.nav-btn:hover, button:hover { background: #27272a; border-color: #52525b; color: var(--text-primary); }
+
+    .btn-cyan { background: var(--cyan-bg); border-color: var(--cyan-border); color: #67e8f9; }
+    .btn-cyan:hover { background: rgba(14, 116, 144, 0.6); border-color: var(--cyan); color: #cffafe; }
+
+    .btn-red { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .btn-red:hover { background: rgba(127, 29, 29, 0.85); border-color: #ef4444; color: #fecaca; }
+
+    /* Main container */
+    .container {
+      max-width: 1260px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 4px;
+    }
+    .kpi-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Split Content */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(24, 24, 27, 0.55);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .endpoint-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .endpoint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .endpoint-row:last-child { border-bottom: none; }
+    .endpoint-row:hover { background: rgba(24, 24, 27, 0.45); }
+
+    .ep-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .ep-route {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .method {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border: 1px solid;
+    }
+    .m-GET { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
+    .m-POST { background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan); }
+    .m-DELETE { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+
+    .ep-path { font-weight: 700; color: var(--text-primary); }
+    .ep-desc { font-size: 11px; color: var(--text-muted); }
+
+    .inspector-pre {
+      margin: 0;
+      padding: 12px 14px;
+      background: #09090b;
+      color: var(--emerald);
+      font-size: 11px;
+      line-height: 1.5;
+      overflow: auto;
+      max-height: 410px;
+      min-height: 260px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .footer {
+      margin-top: auto;
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <img src="/hub-icon.png" alt="AEGIS Hub" width="28" height="28" style="display:block;" />
+        </div>
+        <div class="brand-title">AEGIS // BACKEND API HUB</div>
+      </div>
+
+      <div class="header-actions">
+        <div class="pill ok" id="hubStatusPill">
+          <span class="dot"></span>
+          <span id="hubStatusText">HUB ONLINE</span>
+        </div>
+        <a class="nav-btn btn-cyan" id="socLink" href="http://localhost:3000" target="_blank" rel="noreferrer">SOC CONSOLE (:3000)</a>
+        <a class="nav-btn btn-red" id="redLink" href="http://127.0.0.1:3002" target="_blank" rel="noreferrer">RED TEAM (:3002)</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI ROW -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Runtime Mode</div>
+          <div class="kpi-val" id="kpiRuntime" style="font-size: 15px; color: var(--emerald);">--</div>
+          <div class="kpi-sub" id="kpiStorage">Storage: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Backend Uptime</div>
+          <div class="kpi-val" id="kpiUptime">--</div>
+          <div class="kpi-sub" id="kpiTimestamp">Last heartbeat: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Connected SOC Clients</div>
+          <div class="kpi-val" id="kpiClients" style="color: var(--cyan);">0</div>
+          <div class="kpi-sub">Active Socket.io WebSocket streams</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Alerts Persisted</div>
+          <div class="kpi-val" id="kpiAlerts" style="color: var(--amber);">0</div>
+          <div class="kpi-sub" id="kpiTelemetrySub">Edge Telemetry: awaiting metrics</div>
+        </div>
+      </section>
+
+      <!-- ENDPOINTS + LIVE INSPECTOR -->
+      <section class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <span>REST &amp; Socket.io Endpoints</span>
+            <span style="color: var(--text-muted); font-size: 10px;">Port 3001</span>
+          </div>
+          <div class="endpoint-list">
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-GET">GET</span><span class="ep-path">/api/health</span></div>
+                <div class="ep-desc">Hub status, storage engine, uptime, and connected SOC client count.</div>
+              </div>
+              <button onclick="inspectEndpoint('/api/health')">INSPECT</button>
+            </div>
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-GET">GET</span><span class="ep-path">/api/alerts</span></div>
+                <div class="ep-desc">Returns the 50 most recent intrusion alerts hydrated by the SOC Console.</div>
+              </div>
+              <button onclick="inspectEndpoint('/api/alerts')">INSPECT</button>
+            </div>
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-POST">POST</span><span class="ep-path">/api/alerts</span></div>
+                <div class="ep-desc">Ingests Edge Agent detections, attaches deterministic playbooks, and emits new_alert.</div>
+              </div>
+            </div>
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-DELETE">DELETE</span><span class="ep-path">/api/alerts</span></div>
+                <div class="ep-desc">Clears persisted threat stream alerts and broadcasts alerts_cleared.</div>
+              </div>
+            </div>
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-GET">GET</span><span class="ep-path">/api/telemetry</span></div>
+                <div class="ep-desc">Returns recent Edge Agent CPU/RAM/network telemetry snapshots.</div>
+              </div>
+              <button onclick="inspectEndpoint('/api/telemetry')">INSPECT</button>
+            </div>
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-POST">POST</span><span class="ep-path">/api/telemetry</span></div>
+                <div class="ep-desc">Receives 3s edge performance metrics and broadcasts system_metrics.</div>
+              </div>
+            </div>
+            <div class="endpoint-row">
+              <div class="ep-left">
+                <div class="ep-route"><span class="method m-GET">GET</span><span class="ep-path">/api/reports/csv</span></div>
+                <div class="ep-desc">Downloads an RFC 4180 24-hour CSV compliance report.</div>
+              </div>
+              <a class="nav-btn" href="/api/reports/csv">DOWNLOAD CSV</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span id="inspectorTitle">LIVE RESPONSE // /api/health</span>
+            <button onclick="refreshAll()" style="padding: 3px 8px; font-size: 10px;">REFRESH</button>
+          </div>
+          <pre class="inspector-pre" id="inspectorOutput">Loading /api/health...</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>AegisCampus IDS Core // Zero-GenAI Deterministic Ingestion Engine</span>
+      <span id="footerHost">Origin: http://localhost:3001</span>
+    </footer>
+  </div>
+
+  <script>
+    let currentEndpoint = "/api/health";
+
+    function formatUptime(sec) {
+      const s = Number(sec || 0);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (h > 0) return `${h}h ${m}m ${rem}s`;
+      if (m > 0) return `${m}m ${rem}s`;
+      return `${rem}s`;
+    }
+
+    async function refreshHealth() {
+      const pill = document.getElementById("hubStatusPill");
+      const pillText = document.getElementById("hubStatusText");
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        pill.className = "pill ok";
+        pillText.textContent = "HUB ONLINE";
+        document.getElementById("kpiRuntime").textContent = data.runtime || "Standalone";
+        document.getElementById("kpiStorage").textContent = `Storage: ${data.storageEngine || "alerts.json"}`;
+        document.getElementById("kpiUptime").textContent = formatUptime(data.uptimeSeconds);
+        document.getElementById("kpiTimestamp").textContent = `Heartbeat: ${new Date(data.timestamp).toLocaleTimeString()}`;
+        document.getElementById("kpiClients").textContent = String(data.socClientsConnected ?? 0);
+        document.getElementById("kpiAlerts").textContent = String(data.totalAlertsPersisted ?? 0);
+      } catch (_err) {
+        pill.className = "pill bad";
+        pillText.textContent = "OFFLINE";
+      }
+    }
+
+    async function refreshTelemetrySummary() {
+      try {
+        const res = await fetch("/api/telemetry");
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const last = list[list.length - 1];
+          const cpu = typeof last.cpuUsage === "number" ? last.cpuUsage.toFixed(1) : "0.0";
+          const ram = typeof last.ramUsage === "number" ? last.ramUsage.toFixed(1) : "0.0";
+          document.getElementById("kpiTelemetrySub").textContent = `Agent CPU: ${cpu}% | RAM: ${ram}%`;
+        }
+      } catch (_err) {}
+    }
+
+    async function inspectEndpoint(path) {
+      currentEndpoint = path;
+      document.getElementById("inspectorTitle").textContent = `LIVE RESPONSE // ${path}`;
+      const out = document.getElementById("inspectorOutput");
+      try {
+        const res = await fetch(path);
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = `Error fetching ${path}: ${err.message}`;
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([refreshHealth(), refreshTelemetrySummary(), inspectEndpoint(currentEndpoint)]);
+    }
+
+    document.getElementById("footerHost").textContent = `Origin: ${window.location.origin}`;
+    const host = window.location.hostname || "localhost";
+    document.getElementById("socLink").href = `http://${host}:3000`;
+    document.getElementById("redLink").href = `http://${host}:3002`;
+
+    refreshAll();
+    setInterval(() => {
+      refreshHealth();
+      refreshTelemetrySummary();
+    }, 2500);
+  </script>
+</body>
+</html>

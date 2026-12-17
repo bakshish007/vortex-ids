@@ -17,6 +17,7 @@ Behavior:
 
 import argparse
 import ctypes
+import importlib
 import os
 import shutil
 import socket
@@ -95,8 +96,18 @@ def start_nextjs_dev():
 _RETAINED_ICONS = []
 
 
-def apply_win32_window_icon_async(ico_path: str, title_match: str):
-    """Apply pixel-matched HiDPI .ico to the desktop app HWND on Windows."""
+def set_process_app_user_model_id(app_id: str):
+    """Assign a unique Windows AppUserModelID so Taskbar separates GUI from python.exe."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+    except Exception:
+        pass
+
+
+def apply_win32_window_icon_async(ico_path: str, title_match: str, win_ref=None):
+    """Apply pixel-matched HiDPI .ico (class + window icons + dark titlebar) on Windows."""
     if sys.platform != "win32" or not os.path.isfile(ico_path):
         return
 
@@ -111,11 +122,14 @@ def apply_win32_window_icon_async(ico_path: str, title_match: str):
         u32.LoadImageW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
         u32.SendMessageW.restype = ctypes.c_ssize_t
         u32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p]
+        u32.SetClassLongPtrW.restype = ctypes.c_void_p
+        u32.SetClassLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
         u32.IsWindowVisible.argtypes = [ctypes.c_void_p]
         u32.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
 
         WM_SETICON = 0x0080
         ICON_SMALL, ICON_BIG = 0, 1
+        GCLP_HICON, GCLP_HICONSM = -14, -34
         IMAGE_ICON, LR_LOADFROMFILE = 1, 0x0010
 
         sm_px = max(16, u32.GetSystemMetrics(49))  # SM_CXSMICON (24 at 150% DPI)
@@ -127,6 +141,33 @@ def apply_win32_window_icon_async(ico_path: str, title_match: str):
             return
         _RETAINED_ICONS.extend([h for h in (h_sm, h_lg) if h])
 
+        def stamp_hwnd(hwnd: int):
+            if h_sm:
+                u32.SetClassLongPtrW(hwnd, GCLP_HICONSM, h_sm)
+                u32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, h_sm)
+            if h_lg:
+                u32.SetClassLongPtrW(hwnd, GCLP_HICON, h_lg)
+                u32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, h_lg)
+            try:
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    ctypes.c_void_p(hwnd), 20, ctypes.byref(ctypes.c_int(1)), 4
+                )
+            except Exception:
+                pass
+
+        if win_ref is not None:
+            for _ in range(30):
+                try:
+                    native = getattr(win_ref, "native", None)
+                    if native is not None:
+                        hwnd = int(native.Handle.ToInt64())
+                        if hwnd:
+                            stamp_hwnd(hwnd)
+                            return
+                except Exception:
+                    pass
+                time.sleep(0.15)
+
         WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
         hits = 0
 
@@ -137,21 +178,11 @@ def apply_win32_window_icon_async(ico_path: str, title_match: str):
             buf = ctypes.create_unicode_buffer(512)
             u32.GetWindowTextW(hwnd, buf, 512)
             if title_match.lower() in buf.value.lower():
-                if h_sm:
-                    u32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, h_sm)
-                if h_lg:
-                    u32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, h_lg)
-                try:
-                    ctypes.windll.dwmapi.DwmSetWindowAttribute(
-                        ctypes.c_void_p(hwnd), 20, ctypes.byref(ctypes.c_int(1)), 4
-                    )
-                except Exception:
-                    pass
+                stamp_hwnd(hwnd)
                 hits += 1
             return True
 
         cb = WNDENUMPROC(enum_cb)
-        # Re-apply a few times so Chromium's post-load favicon pass cannot overwrite it
         for _ in range(25):
             u32.EnumWindows(cb, 0)
             if hits >= 5:
@@ -188,6 +219,7 @@ def launch_soc_window(url: str, window_size: str = "1280,820"):
 def confirm_exit_dialog(title: str, message: str) -> bool:
     """Show a native 'Are you sure you want to exit?' confirmation dialog."""
     if sys.platform == "win32":
+        set_process_app_user_model_id("AegisCampus.IDS.SocConsole")
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(2)
         except Exception:
@@ -219,11 +251,12 @@ def run_pywebview_soc(
 ) -> bool:
     """Host the SOC Console inside a native Edge WebView2 window with in-app exit modal."""
     try:
-        import webview
+        webview = importlib.import_module("webview")
     except Exception:
         return False
 
     if sys.platform == "win32":
+        set_process_app_user_model_id("AegisCampus.IDS.SocConsole")
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(2)
         except Exception:
@@ -264,9 +297,13 @@ def run_pywebview_soc(
         return False
 
     def on_started():
-        apply_win32_window_icon_async(ico_path, title)
+        apply_win32_window_icon_async(ico_path, title, win_ref=win)
+
+    def on_shown():
+        apply_win32_window_icon_async(ico_path, title, win_ref=win)
 
     win.events.closing += on_closing
+    win.events.shown += on_shown
     webview.start(
         on_started,
         gui="edgechromium",

@@ -12,8 +12,9 @@ export const metadata: Metadata = {
   description: "Ultra-Lightweight, Deterministic Intrusion Detection System for Campus Networks",
   icons: {
     icon: [
-      { url: "/soc-icon.png", sizes: "256x256", type: "image/png" },
-      { url: "/soc-icon.svg", type: "image/svg+xml" },
+      { url: "/soc-icon.svg?v=4", type: "image/svg+xml" },
+      { url: "/soc-icon.png?v=4", sizes: "256x256", type: "image/png" },
+      { url: "/soc-icon.ico?v=4", type: "image/x-icon" },
     ],
   },
 };

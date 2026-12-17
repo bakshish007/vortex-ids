@@ -28,6 +28,7 @@ const MONGO_URI = process.env.MONGO_URI || null; // Optional: Only connect if ex
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public'), { etag: false, lastModified: false, setHeaders: (res) => res.setHeader('Cache-Control', 'no-store') }));
 
 // Native Embedded Storage Engine (Zero Docker requirement)
 const DATA_DIR = path.join(__dirname, 'data');
@@ -108,13 +109,20 @@ if (MONGO_URI) {
 // ==============================================================================
 
 /**
+ * Backend Hub Status Page
+ */
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+/**
  * Health Check & System Status
  */
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'online',
     system: 'AegisCampus IDS Core',
-    runtime: 'Native Standalone (Zero-Docker)',
+    runtime: 'Native Standalone',
     storageEngine: isDbConnected ? 'MongoDB' : 'Embedded JSON Store (alerts.json)',
     uptimeSeconds: Math.floor(process.uptime()),
     databaseConnected: isDbConnected,
@@ -319,7 +327,7 @@ app.get('/api/reports/csv', async (req, res) => {
 
 // Start Server if run directly (allows test suites to import or configure port)
 if (require.main === module) {
-  server.listen(PORT, '0.0.0.0', () => {
+  server.listen(PORT, () => {
     console.log(`=======================================================`);
     console.log(` AegisCampus IDS Core Backend (Native Standalone)`);
     console.log(` Port: ${PORT} | WebSocket Hub: Active`);
